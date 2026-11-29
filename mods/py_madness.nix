@@ -2,84 +2,6 @@
 final: prev:
 let
   inherit (final.lib) listToAttrs;
-  inherit (final.lib.lists) remove;
-
-  poetry-helpers = rec {
-    add_propagated = pkg: propagated: pkg.overridePythonAttrs (old: {
-      propagatedBuildInputs = (old.propagatedBuildInputs or [ ]) ++ propagated;
-    });
-    remove_propagated = pkg: _remove: pkg.overridePythonAttrs (old: {
-      propagatedBuildInputs = remove _remove (old.propagatedBuildInputs or [ ]);
-    });
-    no_wheel = pkg: pkg.override { preferWheel = false; };
-    no_check = pkg: pkg.overridePythonAttrs (_: { doCheck = false; });
-    mkEnv =
-      { projectDir
-      , extraOverrides ? [ ]
-      , extraPreOverrides ? [ ]
-      , extraPostOverrides ? extraOverrides
-      , extraBuildInputs ? [ ]
-      , editablePackageSources ? { }
-      , extraMkPoetryEnv ? { }
-      , python ? final.python314
-      , ignoreCollisions ? true
-      , preferWheels ? true
-      }:
-      let
-        p2nix = final.poetry2nix;
-        extraFixes = final: prev:
-          let
-            add_setuptools = pkg: add_propagated pkg [ final.setuptools ];
-          in
-          # some default fixes for things i've seen
-          {
-            # import from nixpkgs
-            inherit (python.pkgs) pymupdf markupsafe;
-
-            # do not pull wheels!
-            bcrypt = no_wheel prev.bcrypt;
-            contourpy = no_wheel prev.contourpy;
-            jsonschema = no_wheel prev.jsonschema;
-            jsonschema-specifications = no_wheel prev.jsonschema-specifications;
-            jupyterlab-pygments = no_wheel prev.jupyterlab-pygments;
-            markdown-it-py = no_wheel prev.markdown-it-py;
-            msgpack = no_wheel prev.msgpack;
-            nbconvert = no_wheel prev.nbconvert;
-            numba = no_wheel prev.numba;
-            orjson = no_wheel prev.orjson;
-            pytesseract = no_wheel prev.pytesseract;
-            referencing = no_wheel prev.referencing;
-            reportlab = no_wheel prev.reportlab;
-            rpds-py = no_wheel prev.rpds-py;
-            scikit-learn = no_wheel prev.scikit-learn;
-            scipy = no_wheel prev.scipy;
-            watchfiles = no_wheel prev.watchfiles;
-
-            # requires setuptools
-            py-lets-be-rational = add_setuptools prev.py-lets-be-rational;
-            pypika = add_setuptools prev.pypika;
-            swifter = add_setuptools prev.swifter;
-            wikipedia = add_setuptools prev.wikipedia;
-            xalglib = add_setuptools prev.xalglib;
-
-            # other required propagations
-            jupyterlab-miami-nights = add_propagated prev.jupyterlab-miami-nights [ prev.jupyter-packaging ];
-          };
-      in
-      ((p2nix.mkPoetryEnv
-        {
-          inherit editablePackageSources python projectDir preferWheels;
-          overrides = extraPreOverrides ++ (p2nix.overrides.withDefaults extraFixes) ++ extraPostOverrides;
-        } // extraMkPoetryEnv).override
-        (args: {
-          inherit ignoreCollisions;
-        })).overrideAttrs
-        (old: {
-          buildInputs = with final; [
-            libcxx
-          ] ++ extraBuildInputs;
-        });
-  };
 
   uv-nix = {
     # uv2nix imports workspace manifests during evaluation, so upstream
@@ -1247,6 +1169,5 @@ let
     };
 in
 {
-  inherit poetry-helpers uv-nix mkPyWrapped;
-  poetry-nix = poetry-helpers; # i'd like to rename this permanently?
+  inherit uv-nix mkPyWrapped;
 }

@@ -13,9 +13,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
-        with:
-          extra_nix_config: |
-            extra-substituters = https://cache.g7c.us
-            extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY=
-      - run: nix run .#todo-reminder -- .github/todo-reminder.toml --check-due-only --no-tty
+      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
+      - run: nix run --no-write-lock-file .#todo-reminder -- .github/todo-reminder.toml --check-due-only --no-tty

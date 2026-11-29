@@ -31,11 +31,10 @@ let
         ;;
     esac
   '';
-  _nixos-switch = host: writeBashBinChecked "switch" ''
-    ${parseAction}
-
+  nixosBody = hostExpr: ''
     current=/run/current-system
-    toplevel="$(${nbuild} "$HOME/cfg#nixosConfigurations.${host}.config.system.build.toplevel")"
+    host=${hostExpr}
+    toplevel="$(${nbuild} "$HOME/cfg#nixosConfigurations.$host.config.system.build.toplevel")"
 
     if [[ "$action" == "build" ]]; then
       printf '%s\n' "$toplevel"
@@ -51,65 +50,111 @@ let
     fi
 
     switch_action=switch
-    if [[ "''${POG_BOOT_ONLY:-}" == "1" ]];then
+    if [[ "''${POG_BOOT_ONLY:-}" == "1" ]]; then
       switch_action=boot
     fi
-    if [[ $(${coreutils}/bin/realpath "$current") != "$toplevel" || "''${POG_FORCE:-}" == "1" ]];then
+    if [[ $(${coreutils}/bin/realpath "$current") != "$toplevel" || "''${POG_FORCE:-}" == "1" ]]; then
       ${nvd}/bin/nvd diff "$current" "$toplevel"
       sudo ${nix}/bin/nix-env -p /nix/var/nix/profiles/system --set "$toplevel"
       sudo "$toplevel"/bin/switch-to-configuration "$switch_action"
     fi
   '';
-  _darwin-switch = host:
-    writeBashBinChecked "switch" ''
-      ${parseAction}
+  darwinBody = hostExpr: ''
+    profile=/nix/var/nix/profiles/system
+    host=${hostExpr}
+    toplevel="$(${nbuild} "$HOME/cfg#darwinConfigurations.$host.system")"
 
-      profile=/nix/var/nix/profiles/system
-      toplevel="$(${nbuild} "$HOME/cfg#darwinConfigurations.${host}.system")"
+    if [[ "$action" == "build" ]]; then
+      printf '%s\n' "$toplevel"
+      exit 0
+    fi
 
-      if [[ "$action" == "build" ]]; then
-        printf '%s\n' "$toplevel"
-        exit 0
-      fi
+    if [[ "$action" == "diff" ]]; then
+      printf 'System closure changes:\n'
+      ${nvd}/bin/nvd diff "$profile" "$toplevel"
 
-      if [[ "$action" == "diff" ]]; then
-        printf 'System closure changes:\n'
-        ${nvd}/bin/nvd diff "$profile" "$toplevel"
-
-        printf '\nLaunchd service definition changes:\n'
-        launchd_changed=0
-        for relative_path in Library/LaunchAgents Library/LaunchDaemons user/Library/LaunchAgents; do
-          diff_status=0
-          ${diffutils}/bin/diff --brief --new-file --recursive \
-            "$profile/$relative_path" "$toplevel/$relative_path" || diff_status=$?
-          if [[ "$diff_status" -gt 1 ]]; then
-            exit "$diff_status"
-          fi
-          if [[ "$diff_status" -eq 1 ]]; then
-            launchd_changed=1
-          fi
-        done
-        if [[ "$launchd_changed" -eq 0 ]]; then
-          printf 'No launchd service definition changes.\n'
+      printf '\nLaunchd service definition changes:\n'
+      launchd_changed=0
+      for relative_path in Library/LaunchAgents Library/LaunchDaemons user/Library/LaunchAgents; do
+        diff_status=0
+        ${diffutils}/bin/diff --brief --new-file --recursive \
+          "$profile/$relative_path" "$toplevel/$relative_path" || diff_status=$?
+        if [[ "$diff_status" -gt 1 ]]; then
+          exit "$diff_status"
         fi
-        exit 0
+        if [[ "$diff_status" -eq 1 ]]; then
+          launchd_changed=1
+        fi
+      done
+      if [[ "$launchd_changed" -eq 0 ]]; then
+        printf 'No launchd service definition changes.\n'
       fi
+      exit 0
+    fi
 
-      if [[ $(${coreutils}/bin/realpath "$profile") != "$toplevel" || "''${POG_FORCE:-}" == "1" ]];then
-        ${nvd}/bin/nvd diff "$profile" "$toplevel"
-        sudo -H ${nix}/bin/nix-env -p "$profile" --set "$toplevel"
-        sudo "$toplevel"/activate
-      fi
-    '';
+    if [[ $(${coreutils}/bin/realpath "$profile") != "$toplevel" || "''${POG_FORCE:-}" == "1" ]]; then
+      ${nvd}/bin/nvd diff "$profile" "$toplevel"
+      sudo -H ${nix}/bin/nix-env -p "$profile" --set "$toplevel"
+      sudo "$toplevel"/activate
+    fi
+  '';
+  _nixos-switch = host: writeBashBinChecked "switch" ''
+    ${parseAction}
+    ${nixosBody ''"${host}"''}
+  '';
+  _darwin-switch = host: writeBashBinChecked "switch" ''
+    ${parseAction}
+    ${darwinBody ''"${host}"''}
+  '';
+  hmsBody =
+    if final.stdenv.hostPlatform.isDarwin
+    then darwinBody ''"$(machine-name)"''
+    else nixosBody ''"$(machine-name)"'';
 in
 {
   hmx = (listToAttrs (map (name: { inherit name; value = _nixos-switch name; }) machines.nixos)) //
     (listToAttrs (map (name: { inherit name; value = _darwin-switch name; }) machines.darwin));
   hms = writeBashBinChecked "hms" ''
-    ${parseAction}
+    set -euo pipefail
 
-    ${git}/bin/git -C ~/cfg/ pull origin main
-    host="$(machine-name)"
-    "$(${nbuild} "$HOME/cfg#hmx.$host")"/bin/switch "$action"
+    usage() {
+      printf 'Usage: %s [--pull|--no-pull] [build|diff|switch]\n' "$0"
+    }
+
+    pull_mode="auto"
+    action=""
+    for arg in "$@"; do
+      case "$arg" in
+        --pull)
+          pull_mode="always"
+          ;;
+        --no-pull)
+          pull_mode="never"
+          ;;
+        build | diff | switch)
+          if [[ -n "$action" ]]; then
+            usage >&2
+            exit 2
+          fi
+          action="$arg"
+          ;;
+        -h | --help | help)
+          usage
+          exit 0
+          ;;
+        *)
+          printf 'unknown argument: %s\n' "$arg" >&2
+          usage >&2
+          exit 2
+          ;;
+      esac
+    done
+    action="''${action:-switch}"
+
+    if [[ "$pull_mode" == "always" || ("$pull_mode" == "auto" && "$action" == "switch") ]]; then
+      ${git}/bin/git -C "$HOME/cfg" pull origin main
+    fi
+
+    ${hmsBody}
   '';
 }

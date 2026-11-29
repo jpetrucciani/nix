@@ -33,10 +33,19 @@ check-doc-links | check-readme-index | check-vale)
   attribute=${tool//-/_}
   target="lib.ciTools.$system.$attribute"
   ;;
+ci_cache)
+  recipe+=(mods/ci-tools.nix mods/final.nix mods/hax.nix mods/pog/nix.nix scripts.nix)
+  target="lib.ciTools.$system.ci_cache"
+  ;;
 nupdate)
   recipe+=(mods/ci-tools.nix mods/final.nix mods/pog/nix.nix)
   target="lib.ciTools.$system.nupdate"
   name_pattern='nupdate-[0-9][a-zA-Z0-9._+-]*'
+  ;;
+skopeo)
+  recipe+=(mods/ci-tools.nix)
+  target="lib.ciTools.$system.skopeo"
+  name_pattern='skopeo-[0-9][a-zA-Z0-9._+-]*'
   ;;
 iets)
   recipe+=(mods/ci-tools.nix pkgs/cli/iets.nix)
@@ -124,7 +133,11 @@ publish)
     echo "The $tool output is missing its executable" >&2
     exit 1
   fi
-  CI_ARCHIVE_FLAKE=false nix run --no-write-lock-file .#scripts.ci_cache -- "$store_path"
+  if ci_cache_bin=$(bash "$0" restore ci_cache 2>/dev/null); then
+    CI_ARCHIVE_FLAKE=false "$ci_cache_bin" "$store_path"
+  else
+    CI_ARCHIVE_FLAKE=false nix run --no-write-lock-file ".#lib.ciTools.$system.ci_cache" -- "$store_path"
+  fi
   verify_closure "$store_path"
   if [[ -n $pin ]]; then
     echo "Restored the cached closure for $manifest_url"

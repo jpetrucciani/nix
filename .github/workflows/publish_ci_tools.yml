@@ -38,7 +38,7 @@ jobs:
       - name: Publish signed closures and manifests
         run: |
           failed=0
-          for tool in jfmt check-vale check-doc-links check-readme-index nupdate iets; do
+          for tool in ci_cache jfmt check-vale check-doc-links check-readme-index nupdate iets skopeo; do
             bash .github/scripts/tool-cache.sh publish "$tool" || failed=1
           done
           exit "$failed"

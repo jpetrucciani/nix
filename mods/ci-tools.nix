@@ -3,12 +3,17 @@ let
   pkgs = inputs.nixpkgs.legacyPackages.${system};
   finalOverlay = import ./final.nix pkgs pkgs;
   inherit (import ./hax.nix pkgs pkgs) hax;
-  scriptPkgs = pkgs // { inherit hax; inherit (finalOverlay) vale-ci; };
   flake = { inherit inputs; };
   updatePkgs = pkgs // {
     inherit flake;
     inherit (finalOverlay) _nix;
     inherit (import inputs.pog { inherit pkgs system; }) _ pog;
+  };
+  nixPog = import ./pog/nix.nix updatePkgs pkgs;
+  scriptPkgs = pkgs // {
+    inherit hax;
+    inherit (finalOverlay) vale-ci;
+    inherit (nixPog) nixcache;
   };
 in
 {
@@ -16,7 +21,9 @@ in
     check_doc_links
     check_readme_index
     check_vale
+    ci_cache
     ;
-  inherit (import ./pog/nix.nix updatePkgs pkgs) nupdate;
+  inherit (nixPog) nupdate;
+  inherit (pkgs) skopeo;
   iets = import ../pkgs/cli/iets.nix { inherit flake; inherit (pkgs) stdenv; };
 }

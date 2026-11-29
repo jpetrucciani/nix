@@ -9,28 +9,50 @@
       flake = false;
       url = "github:edolstra/flake-compat";
     };
-    hex.url = "github:jpetrucciani/hex";
+    hex = {
+      url = "github:jpetrucciani/hex";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.pog.follows = "pog";
+      inputs.flake-compat.follows = "flake-compat";
+    };
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     iets = {
       url = "github:numtide/iets";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-darwin.flake = true;
+    nix-darwin = {
+      flake = true;
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Keep nix2container's own nixpkgs pin; newer skopeo breaks its vendor/containers/image patch.
     nix2container.url = "github:nlewo/nix2container?ref=d6d89f6dd7ed98b56f7dd783047983ef941bf4f9";
-    nixos-hardware.flake = true;
+    nixos-hardware = {
+      flake = true;
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nixos-modded-minecraft-servers = {
+      url = "github:mkaito/nixos-modded-minecraft-servers/68f2066499c035fd81c9dacfea2f512d6b0b62e5";
+      flake = false;
+    };
     nix-std.url = "github:chessai/nix-std";
     nixos-wsl = {
       url = "github:nix-community/NixOS-WSL";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-compat.follows = "flake-compat";
     };
-    pnpm2nix.url = "github:nzbr/pnpm2nix-nzbr";
-    poetry2nix = {
-      url = "github:nix-community/poetry2nix";
+    pnpm2nix = {
+      url = "github:nzbr/pnpm2nix-nzbr";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
-    pog.url = "github:jpetrucciani/pog";
-    treefmt-nix.url = "github:jpetrucciani/treefmt-nix";
+    pog = {
+      url = "github:jpetrucciani/pog";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-compat.follows = "flake-compat";
+    };
+    treefmt-nix = {
+      url = "github:jpetrucciani/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     vscode-server = {
       url = "github:nix-community/nixos-vscode-server";
       flake = false;
@@ -39,6 +61,7 @@
     uv2nix = {
       url = "github:adisbladis/uv2nix";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.pyproject-nix.follows = "pyproject-nix";
     };
     pyproject-nix = {
       url = "github:pyproject-nix/pyproject.nix";
@@ -276,7 +299,10 @@
                   ./hosts/global.nix
                   ./hosts/${name}/configuration.nix
                   self.inputs.agenix.nixosModules.default
-                  { programs.ssh.setXAuthLocation = lib.mkForce true; }
+                  {
+                    home-manager.useGlobalPkgs = true;
+                    programs.ssh.setXAuthLocation = lib.mkForce true;
+                  }
                 ];
               };
             })
@@ -294,6 +320,7 @@
                 ./hosts/global_darwin.nix
                 ./hosts/common_darwin.nix
                 ./hosts/${name}/configuration.nix
+                { home-manager.useGlobalPkgs = true; }
               ] ++ import ./hosts/modules/darwin;
             };
           })

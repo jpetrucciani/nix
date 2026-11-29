@@ -15,9 +15,10 @@ working.
 
 ## Behavioral Notes
 
-- `hms` expects the repo checkout at `~/cfg` and a `machine-name` command on `PATH` (installed by `home.nix`). It runs
-  `git -C ~/cfg pull origin main` before every action, including `hms build` and `hms diff`. `hmx.<host>` also builds
-  against `$HOME/cfg#<host>`.
+- `hms` expects the repo checkout at `~/cfg` and a `machine-name` command on `PATH` (installed by `home.nix`). It builds
+  the current host's system output directly in one Nix evaluation. `hms switch` (the default action) pulls `origin main`
+  before building unless `--no-pull` is passed; `hms build` and `hms diff` inspect the local checkout without pulling
+  unless `--pull` is passed. `hmx.<host>` builds against `$HOME/cfg#<host>`.
 - `build` builds the system configuration and prints its store path without activating it.
 - `diff` builds the system configuration, then uses `nvd diff` to show system closure changes.
 - On NixOS, `diff` also runs `switch-to-configuration dry-activate` to show the systemd units and activation work that a

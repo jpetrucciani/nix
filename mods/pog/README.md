@@ -21,7 +21,7 @@ Hex is a flake input injected in [`default.nix`](../../default.nix) and exposed 
 - [gcp.nix](./gcp.nix): GCP-focused wrappers for common operations.
 - [k8s.nix](./k8s.nix): Kubernetes productivity wrappers.
 - [k3s.nix](./k3s.nix): k3s-specific maintenance and operational helpers.
-- [helm.nix](./helm.nix): Helm chart and repository analysis helpers.
+- [helm.nix](./helm.nix): unified `chart_scan` Helm chart scanner (HTTP and OCI) plus `ocihash`.
 
 ### Local Development
 

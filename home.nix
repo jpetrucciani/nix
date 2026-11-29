@@ -47,8 +47,6 @@ let
   optList = conditional: list: if conditional then list else [ ];
 in
 {
-  nixpkgs.overlays = import ./overlays.nix;
-
   programs = {
     htop.enable = true;
     dircolors.enable = true;

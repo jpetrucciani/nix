@@ -64,9 +64,14 @@ in
   foundry = import ./foundry.nix { pkgs = final; };
   __j_eval_packages = evaluated_packages;
   __j_packages = checked_packages;
+  __j_custom_targets = final.__j_packages // {
+    __j_hex = final.hex;
+    __j_nix = final.nix;
+    __j_python314 = final.python314.withPackages final.hax.basePythonPackages;
+  };
   __j_custom = final.buildEnv {
     name = "__j_custom";
-    paths = (final.lib.attrsets.attrValues final.__j_packages) ++ [ final.hex final.nix (final.python314.withPackages final.hax.basePythonPackages) ];
+    paths = final.lib.attrsets.attrValues final.__j_custom_targets;
     ignoreCollisions = true;
   };
 

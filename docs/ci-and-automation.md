@@ -17,10 +17,11 @@ This repo uses GitHub Actions for formatting, docs validation, site deployment, 
 
 ## CI Tool Cache
 
-CI looks up `tools/<tool>/x86_64-linux/<key>.json` on `static.g7c.us` for `jfmt`, `check-vale`,
-`check-doc-links`, `check-readme-index`, `nupdate`, and `iets`. The key covers the tool's recipe and lockfile.
-For `check-vale`, it also covers the bundled vocabulary. The formatter, docs checks, Vale, and package updater
-restore signed closures from `cache.g7c.us` and evaluate their packages from the checkout on a cache miss.
+CI looks up `tools/<tool>/x86_64-linux/<key>.json` on `static.g7c.us` for `ci_cache`, `jfmt`, `check-vale`,
+`check-doc-links`, `check-readme-index`, `nupdate`, `iets`, and `skopeo`. The key covers the tool's recipe and lockfile.
+For `check-vale`, it also covers the bundled vocabulary. The formatter, docs checks, Vale, cache uploader, image copy
+helper, and package updater restore signed closures from `cache.g7c.us` and evaluate their packages from the checkout on
+a cache miss.
 
 The publisher uses the existing Nix cache secrets. For the static manifests, configure `JFMT_ENDPOINT_URL`,
 `JFMT_ACCESS_KEY_ID`, and `JFMT_SECRET_ACCESS_KEY` as repository secrets. The optional
@@ -48,10 +49,13 @@ The Vale package includes its configured styles, so CI does not download prose-c
 
 ## Package Evaluation and Updates
 
-`build.yml` evaluates `lib.customPackageDrvPaths.<system>` before building packages. This catches constructor and
-dependency errors in heavy packages that are intentionally excluded from `__j_custom`, without building their full
-closures. The Linux preflight uses cached `iets` when available and falls back to native Nix if the cache or evaluation
-fails. The macOS preflight and the full flake check use native Nix.
+`build.yml` skips Nix builds on documentation-only changes, evaluates `lib.customPackageDrvPaths.<system>` once per
+platform, and splits `__j_custom_targets` round-robin into parallel build shards (default `4` on `x86_64-linux`, `2` on
+`aarch64-darwin`, adjustable via `BUILD_SHARDS_LINUX`/`BUILD_SHARDS_DARWIN` repository variables or `workflow_dispatch`
+inputs). Each shard builds with `--keep-going` and uploads every realized store path on `main` even if another package
+in the shard fails. This catches constructor and dependency errors in heavy packages that are intentionally excluded
+from `__j_custom`, without building their full closures. The Linux preflight uses cached `iets` when available and falls
+back to native Nix if the cache or evaluation fails. The macOS preflight and the full flake check use native Nix.
 
 Packages opt into `update_pkgs.yml` by exposing `passthru.updateScript`. The workflow discovers the current package
 list from `lib.autoUpdatePackages.x86_64-linux`, excludes packages marked with `meta.skipBuild`, and opens one update

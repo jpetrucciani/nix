@@ -1,5 +1,16 @@
 name: foundry
-on: { workflow_dispatch, push: { branches: [main] } }
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - flake.nix
+      - flake.lock
+      - default.nix
+      - overlays.nix
+      - mods/**
+      - pkgs/**
+      - .github/workflows/foundry.yml
 
 permissions:
   contents: read
@@ -38,19 +49,35 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
-        with:
-          extra_nix_config: |
-            extra-substituters = https://cache.g7c.us
-            extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY=
+      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - name: skopeo fixes
         run: |
           mkdir -p /tmp/containers
           touch /tmp/containers/registries.conf
-      - run: nix run .#skopeo -- login --registries-conf "$REGISTRIES_CONF" -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}" ghcr.io
-      - run: nix run --impure .#foundry.${{ matrix.image }}.copyToRegistry
-      - run: |
-          image="docker://$(nix eval --impure --raw .#foundry.${{ matrix.image }}.imageName)"
-          tag="$(nix eval --impure --raw .#foundry.${{ matrix.image }}.imageTag)"
-          nix run .#skopeo -- --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$image:$tag" "$image:$(date +"%F")"
-          nix run .#skopeo -- --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$image:$tag" "$image:latest"
+      - name: Resolve skopeo and image metadata
+        id: meta
+        run: |
+          if ! skopeo_bin=$(bash .github/scripts/tool-cache.sh restore skopeo); then
+            skopeo_out=$(nix build --no-link --no-write-lock-file --print-out-paths ".#lib.ciTools.x86_64-linux.skopeo")
+            skopeo_bin="$skopeo_out/bin/skopeo"
+          fi
+          meta_json=$(nix eval --impure --json --no-write-lock-file --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")
+          {
+            echo "skopeo=$skopeo_bin"
+            echo "image=docker://$(jq -r '.imageName' <<<"$meta_json")"
+            echo "tag=$(jq -r '.imageTag' <<<"$meta_json")"
+          } >> "$GITHUB_OUTPUT"
+      - name: Login to GHCR
+        env:
+          SKOPEO: ${{ steps.meta.outputs.skopeo }}
+        run: |
+          "$SKOPEO" login --registries-conf "$REGISTRIES_CONF" -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}" ghcr.io
+      - run: nix run --impure --no-write-lock-file .#foundry.${{ matrix.image }}.copyToRegistry
+      - name: Tag date and latest
+        env:
+          SKOPEO: ${{ steps.meta.outputs.skopeo }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          "$SKOPEO" --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$IMAGE:$TAG" "$IMAGE:$(date +"%F")"
+          "$SKOPEO" --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$IMAGE:$TAG" "$IMAGE:latest"

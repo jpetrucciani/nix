@@ -382,13 +382,20 @@ rec {
       }
     ];
     script = ''
+      if [ -z "$uri" ]; then
+        die "no cache uri specified (pass --uri or set POG_URI)"
+      fi
       files=( "$@" )
       echo "caching $# builds"
-      rm -f ./nixcache.log
-      ${final._nix}/bin/nix copy \
+      log_file="$(${final.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/nixcache.XXXXXX.log")"
+      trap 'rm -f -- "$log_file"' EXIT
+      if ! ${final._nix}/bin/nix copy \
         --refresh \
         --to "$uri" \
-        "''${files[@]}" >>nixcache.log
+        "''${files[@]}" >"$log_file" 2>&1; then
+        cat "$log_file" >&2
+        exit 1
+      fi
       echo "cached $# builds!"
     '';
   };

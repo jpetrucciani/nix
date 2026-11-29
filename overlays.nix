@@ -23,14 +23,17 @@ let
     then modules
     else throw "Duplicate module names in ${toString directory}: ${builtins.toJSON duplicateNames}";
   importOverlays = directory: builtins.map (module: import module.path) (modulesIn directory);
-  packageOverlays = importOverlays ./mods/pkgs;
-  pogOverlays =
+  mergeOverlays = list: final: prev:
+    builtins.foldl' (acc: overlay: acc // overlay final prev) { } list;
+  packageOverlay = mergeOverlays (importOverlays ./mods/pkgs);
+  pogOverlay = mergeOverlays (
     builtins.filter builtins.isFunction (
       importOverlays ./mods/pog
-    );
-  patchOverlays = builtins.map
-    (module:
-      final: prev:
+    )
+  );
+  patchOverlay = final: prev:
+    builtins.listToAttrs (builtins.map
+      (module:
         let
           previous = prev.${module.name} or (throw "Cannot patch missing package ${module.name}");
           scope = final // {
@@ -48,9 +51,10 @@ let
             (scope // { inherit _overlay scope; });
         in
         {
-          ${module.name} = patch patchArgs;
+          inherit (module) name;
+          value = patch patchArgs;
         })
-    (modulesIn ./mods/patches);
+      (modulesIn ./mods/patches));
 in
 [
   (import ./mods/hax.nix)
@@ -69,7 +73,10 @@ in
   (import ./mods/ocaml/default.nix)
 
   # sub-overlays
-] ++ packageOverlays ++ patchOverlays ++ pogOverlays ++ [
+  packageOverlay
+  patchOverlay
+  pogOverlay
+
   # after all
   (import ./scripts.nix)
   (import ./mods/containers.nix)

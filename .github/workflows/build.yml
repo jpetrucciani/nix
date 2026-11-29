@@ -1,5 +1,20 @@
 name: build
-on: { workflow_dispatch, push: { branches: [main] }, pull_request }
+on:
+  workflow_dispatch:
+    inputs:
+      linux_shards:
+        description: 'Number of parallel x86_64-linux build shards'
+        type: string
+        required: false
+        default: ''
+      darwin_shards:
+        description: 'Number of parallel aarch64-darwin build shards'
+        type: string
+        required: false
+        default: ''
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -9,27 +24,101 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - id: plan
+        env:
+          INPUT_LINUX_SHARDS: ${{ inputs.linux_shards }}
+          INPUT_DARWIN_SHARDS: ${{ inputs.darwin_shards }}
+          VAR_LINUX_SHARDS: ${{ vars.BUILD_SHARDS_LINUX }}
+          VAR_DARWIN_SHARDS: ${{ vars.BUILD_SHARDS_DARWIN }}
+        run: |
+          should_build=true
+          if [[ "${{ github.event_name }}" != "workflow_dispatch" ]]; then
+            if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+              changed=$(git diff --name-only HEAD^1 HEAD || true)
+            elif git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+              changed=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" || true)
+            else
+              changed=""
+            fi
+            if [[ -n "$changed" ]] && ! grep -qvE '^(docs/|.*\.md$|\.vale\.ini$|\.github/styles/|\.gitignore$)' <<<"$changed"; then
+              echo "Only documentation files changed; skipping package builds."
+              should_build=false
+            fi
+          fi
+
+          linux_shards="${INPUT_LINUX_SHARDS:-${VAR_LINUX_SHARDS:-4}}"
+          darwin_shards="${INPUT_DARWIN_SHARDS:-${VAR_DARWIN_SHARDS:-2}}"
+
+          for count in "$linux_shards" "$darwin_shards"; do
+            if ! [[ "$count" =~ ^[1-9][0-9]*$ ]]; then
+              echo "Shard counts must be positive integers, got linux=$linux_shards darwin=$darwin_shards" >&2
+              exit 1
+            fi
+          done
+
+          if [[ "$should_build" != "true" ]]; then
+            matrix=$(jq -cn '{
+              include: [
+                { os: "ubuntu-24.04", system: "x86_64-linux", shard: 0, total: 1, preflight: false, archive: false, skip: true },
+                { os: "macos-15", system: "aarch64-darwin", shard: 0, total: 1, preflight: false, archive: false, skip: true }
+              ]
+            }')
+          else
+            matrix=$(jq -cn --argjson l "$linux_shards" --argjson d "$darwin_shards" '{
+              include: (
+                [range(0; $l) | {
+                  os: "ubuntu-24.04",
+                  system: "x86_64-linux",
+                  shard: .,
+                  total: $l,
+                  preflight: (. == 0),
+                  archive: (. == 0),
+                  skip: false
+                }] +
+                [range(0; $d) | {
+                  os: "macos-15",
+                  system: "aarch64-darwin",
+                  shard: .,
+                  total: $d,
+                  preflight: (. == 0),
+                  archive: false,
+                  skip: false
+                }]
+              )
+            }')
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
   build:
+    needs: plan
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            system: x86_64-linux
-          - os: macos-15
-            system: aarch64-darwin
-    name: nix (${{ matrix.system }}, ${{ matrix.os }})
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: nix (${{ matrix.system }}, ${{ matrix.os }}, ${{ matrix.shard + 1 }}/${{ matrix.total }})
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
+      - if: ${{ matrix.skip == true }}
+        run: echo "Skipping Nix build for docs-only change."
+      - if: ${{ matrix.skip != true }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: ${{ matrix.skip != true }}
+        uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
         with:
           extra_nix_config: |
             accept-flake-config = true
             extra-substituters = https://cache.g7c.us https://nix-community.cachix.org
             extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
       - name: Evaluate custom package derivations
+        if: ${{ matrix.skip != true && matrix.preflight == true }}
         env:
           SYSTEM: ${{ matrix.system }}
         run: |
@@ -42,11 +131,72 @@ jobs:
             echo "iets failed, retrying the package preflight with Nix"
           fi
           nix eval --json --no-write-lock-file ".#$attribute" >/dev/null
-      - run: nix --show-trace build -L .#__j_custom
-      - if: ${{ github.event_name != 'pull_request' }}
+      - name: Select shard targets
+        if: ${{ matrix.skip != true }}
         env:
-          CI_ARCHIVE_FLAKE: ${{ matrix.system == 'x86_64-linux' && 'true' || 'false' }}
+          SYSTEM: ${{ matrix.system }}
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ matrix.total }}
+        run: |
+          shard_json=$(nix eval --json --no-write-lock-file --apply "targets:
+            let
+              names = builtins.attrNames targets;
+              indexed = builtins.genList (i: { inherit i; name = builtins.elemAt names i; }) (builtins.length names);
+              mine = builtins.filter (x: (x.i - (x.i / $TOTAL) * $TOTAL) == $SHARD) indexed;
+            in
+            map (x: {
+              inherit (x) name;
+              path = targets.\${x.name}.outPath;
+            }) mine" ".#legacyPackages.$SYSTEM.__j_custom_targets")
+
+          jq -r --arg sys "$SYSTEM" '.[] | ".#legacyPackages.\($sys).__j_custom_targets.\(.name | tojson)"' <<<"$shard_json" > "$RUNNER_TEMP/installables.txt"
+          jq -r '.[].path' <<<"$shard_json" > "$RUNNER_TEMP/out-paths.txt"
+
+          count=$(wc -l < "$RUNNER_TEMP/installables.txt" | tr -d ' ')
+          echo "Shard $((SHARD + 1))/$TOTAL selected $count targets:"
+          jq -r '.[].name' <<<"$shard_json"
+      - name: Build shard targets
+        if: ${{ matrix.skip != true }}
+        run: |
+          installables=()
+          while IFS= read -r line; do
+            [[ -n "$line" ]] && installables+=("$line")
+          done < "$RUNNER_TEMP/installables.txt"
+
+          if (( ${#installables[@]} == 0 )); then
+            echo "No targets assigned to this shard."
+            exit 0
+          fi
+
+          nix --show-trace build --no-link --keep-going -L "${installables[@]}"
+      - name: Cache realized outputs
+        if: ${{ always() && matrix.skip != true && github.event_name != 'pull_request' }}
+        env:
+          CI_ARCHIVE_FLAKE: ${{ matrix.archive == true && 'true' || 'false' }}
           POG_URI: ${{ secrets.POG_URI }}
           PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}
           S3_CREDS: ${{ secrets.S3_CREDS }}
-        run: nix run .#scripts.ci_cache
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          if [[ ! -f "$RUNNER_TEMP/out-paths.txt" ]]; then
+            echo "No shard output list generated; skipping cache upload."
+            exit 0
+          fi
+
+          realized=()
+          while IFS= read -r path; do
+            if [[ -n "$path" && -e "$path" ]]; then
+              realized+=("$path")
+            fi
+          done < "$RUNNER_TEMP/out-paths.txt"
+
+          echo "Caching ${#realized[@]} realized output(s)"
+          if (( ${#realized[@]} == 0 )); then
+            exit 0
+          fi
+
+          if [[ "$SYSTEM" == "x86_64-linux" ]]; then
+            bash .github/scripts/tool-cache.sh run ci_cache "${realized[@]}"
+          else
+            nix run --no-write-lock-file ".#lib.ciTools.$SYSTEM.ci_cache" -- "${realized[@]}"
+          fi

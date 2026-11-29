@@ -16,11 +16,7 @@ jobs:
       attrs: ${{ steps.packages.outputs.attrs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
-        with:
-          extra_nix_config: |
-            extra-substituters = https://cache.g7c.us
-            extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY=
+      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - id: packages
         run: echo "attrs=$(nix eval --json --no-write-lock-file .#lib.autoUpdatePackages.x86_64-linux)" >> "$GITHUB_OUTPUT"
   update:
@@ -38,11 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
-        with:
-          extra_nix_config: |
-            extra-substituters = https://cache.g7c.us
-            extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY=
+      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - env:
           PACKAGE_ATTR: ${{ matrix.attr }}
         run: bash .github/scripts/tool-cache.sh run nupdate "$PACKAGE_ATTR"
@@ -59,4 +51,4 @@ jobs:
         if: ${{ steps.pr.outputs.pull-request-number }}
         env:
           PR_URL: ${{ steps.pr.outputs.pull-request-url }}
-        run: nix run .#github_automerge
+        run: bash .github/scripts/automerge.sh

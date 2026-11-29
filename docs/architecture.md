@@ -23,7 +23,7 @@ flake.lock
 
 - [`flake.lock`](https://github.com/jpetrucciani/nix/blob/main/flake.lock) pins the upstream inputs.
 - [`flake.nix`](https://github.com/jpetrucciani/nix/blob/main/flake.nix) defines the public outputs for packages, hosts, dev shells, and generators.
-- [`default.nix`](https://github.com/jpetrucciani/nix/blob/main/default.nix) imports `flake.inputs.nixpkgs`, injects shared inputs like `pog`, `hex`, `uv2nix`, and `poetry2nix`, then applies local overlays.
+- [`default.nix`](https://github.com/jpetrucciani/nix/blob/main/default.nix) imports `flake.inputs.nixpkgs`, injects shared inputs like `pog`, `hex`, and `uv2nix`, then applies local overlays.
 
 The flake creates one package set per supported system from the same pin and overlay stack, then reuses each set across its outputs.
 

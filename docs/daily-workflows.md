@@ -24,8 +24,9 @@ hms switch
 hms
 ```
 
-Equivalent behavior is defined in `mods/hms.nix`. Note that `hms` runs `git -C ~/cfg pull origin main` before every
-action, including `build` and `diff`.
+Equivalent behavior is defined in `mods/hms.nix`. `hms switch` pulls `origin main` before building (pass `--no-pull` to
+skip pulling), while `hms build` and `hms diff` operate on the local checkout without pulling (pass `--pull` to pull
+first).
 
 On NixOS, `diff` combines `nvd diff` with the systemd activation plan from `dry-activate`. On nix-darwin it combines
 `nvd diff` with changed launchd plist definitions. Here, `switch` means "build the configuration and activate it on the
