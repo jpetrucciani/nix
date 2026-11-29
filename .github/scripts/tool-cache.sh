@@ -44,7 +44,7 @@ nupdate)
   ;;
 skopeo)
   recipe+=(mods/ci-tools.nix)
-  target="lib.ciTools.$system.skopeo"
+  target="lib.ciTools.$system.skopeo^out"
   name_pattern='skopeo-[0-9][a-zA-Z0-9._+-]*'
   ;;
 iets)

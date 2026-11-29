@@ -58,7 +58,7 @@ jobs:
         id: meta
         run: |
           if ! skopeo_bin=$(bash .github/scripts/tool-cache.sh restore skopeo); then
-            skopeo_out=$(nix build --no-link --no-write-lock-file --print-out-paths ".#lib.ciTools.x86_64-linux.skopeo")
+            skopeo_out=$(nix build --no-link --no-write-lock-file --print-out-paths ".#lib.ciTools.x86_64-linux.skopeo^out")
             skopeo_bin="$skopeo_out/bin/skopeo"
           fi
           meta_json=$(nix eval --impure --json --no-write-lock-file --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")
