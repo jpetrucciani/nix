@@ -11,6 +11,7 @@
 ## High-Value Areas
 
 - `mods/pog/aws.nix`
+- `mods/pog/curl.nix`
 - `mods/pog/gcp.nix`
 - `mods/pog/k8s.nix`
 - `mods/pog/docker.nix`
@@ -27,9 +28,9 @@ nix run .#overlay-diff -- --custom
 
 It prints the local overlay attributes discovered under `pkgs/` and where they were declared. This is a generated CLI from a Nix definition, with its flags and help kept beside the command body. [Daily Workflows](/daily-workflows) has more overlay commands.
 
-## Send Reports to bezel
+## Example: `bezel_intake` (`mods/pog/curl.nix`)
 
-`bezel_intake` sends a JSON report to an existing bezel intake. Set `BEZEL_INTAKE_URL` and `BEZEL_INTAKE_SECRET` from that intake, then send a title and details:
+[`mods/pog/curl.nix`](https://github.com/jpetrucciani/nix/blob/main/mods/pog/curl.nix) defines `bezel_intake` to send a JSON report to a bezel intake. Set `BEZEL_INTAKE_URL` and `BEZEL_INTAKE_SECRET` (or pass `--url` and `--secret`), then send a title and details:
 
 ```bash
 bezel_intake --title "nightly backup failed" --body "exit 2: disk full"

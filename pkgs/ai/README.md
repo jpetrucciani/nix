@@ -21,9 +21,9 @@ The default build uses CPU inference on Linux and Metal on macOS. CUDA and ROCm 
 
 An NF4 CUDA server for Cloudflare Clef-Flash's native typed decision API. The implementation and build setup
 live in [clef-flash-server](https://github.com/jpetrucciani/clef-flash-server); this package fetches
-[v0.1.0](https://github.com/jpetrucciani/clef-flash-server/releases/tag/v0.1.0) with Python 3.13 by default.
+[v0.1.1](https://github.com/jpetrucciani/clef-flash-server/releases/tag/v0.1.1) with Python 3.13 by default.
 The release includes fast CUDA kernels and automatic batching. Build with
-`nix build -f default.nix clef-flash-server`; WSL driver support is available as `clef-flash-server.wsl`.
+`nix build .#clef-flash-server`; WSL driver support is available as `clef-flash-server.wsl`.
 
 ### [codex-latest.nix](./codex-latest.nix)
 
@@ -65,7 +65,7 @@ Python shim, `h2o_lightning_shim.py`, which uses only the standard library, and 
 including image inputs.
 
 The default package uses native Linux vLLM; `h2o-lightning-4b.wsl` uses `vllm.wsl` and its WSL CUDA driver setup.
-Both pin the shim, config, and default model revision to upstream v1.2.1
+Both pin the shim, config, and default model revision to upstream v1.2.3
 (`542e9eff5ce7e5d69eb457fbe54abb535992ab20`). Nix packages the launcher and shim; vLLM downloads model weights
 into the Hugging Face cache at runtime. Use `--model /path/to/h2o-lightning-4b` to serve a local model directory.
 Serving the model requires an NVIDIA GPU with enough memory for the weights and context cache.
@@ -74,12 +74,12 @@ Build or run from the repository root:
 
 ```bash
 # Native Linux
-nix build path:.#h2o-lightning-4b
-nix run path:.#h2o-lightning-4b
+nix build .#h2o-lightning-4b
+nix run .#h2o-lightning-4b
 
 # WSL
-nix build path:.#h2o-lightning-4b.wsl
-nix run path:.#h2o-lightning-4b.wsl
+nix build .#h2o-lightning-4b.wsl
+nix run .#h2o-lightning-4b.wsl
 ```
 
 The launcher starts a private vLLM backend on `127.0.0.1:8000` and the decision API on `127.0.0.1:8741`.
@@ -129,13 +129,13 @@ To expose the decision API on other interfaces, pass `--host 0.0.0.0`; the manag
 Pass additional vLLM arguments after `--`:
 
 ```bash
-nix run path:.#h2o-lightning-4b.wsl -- --gpu-memory-utilization 0.80 -- --tensor-parallel-size 2
+nix run .#h2o-lightning-4b.wsl -- --gpu-memory-utilization 0.80 -- --tensor-parallel-size 2
 ```
 
 If the model is already served as `h2oai/h2o-lightning-4b`, run only the shim with `--vllm-url`:
 
 ```bash
-nix run path:.#h2o-lightning-4b -- --vllm-url http://127.0.0.1:8000
+nix run .#h2o-lightning-4b -- --vllm-url http://127.0.0.1:8000
 ```
 
 This mode leaves backend lifecycle management to the caller and rejects additional vLLM arguments.
@@ -146,7 +146,7 @@ without sampling. Set that variable explicitly to override it.
 
 Launch [HyperInkling](https://github.com/Pento95/HyperInkling) on one NVIDIA sm_86 GPU with `hyperinkling`.
 The package pins the upstream Docker image by digest. Docker fetches the image on first use, and the GPTQ
-checkpoint lives outside the Nix store. Run `nix run path:.#hyperinkling -- --image` to print the pinned reference.
+checkpoint lives outside the Nix store. Run `nix run .#hyperinkling -- --image` to print the pinned reference.
 
 ### [ingine.nix](./ingine.nix)
 
@@ -158,7 +158,7 @@ Start with 128K context on WSL.
 
 ```bash
 model=/path/to/Inkling-2-Mini
-nix run path:.#legacyPackages.x86_64-linux.ingine.wsl -- \
+nix run .#ingine.wsl -- \
   --engine --model-dir "$model" --ablation "$model/inkling-2-mini-abliterated.safetensors" \
   --dense-fp8 --kv-fp8 --spec --max-ctx 131072 --park-mb 0
 ```
@@ -199,7 +199,7 @@ builds it for the package's CUDA architectures. For a standalone server, set `vi
 
 ### [strata.nix](./strata.nix)
 
-[`Strata`](https://github.com/Niko1221/Strata) serves Qwen Flash-Next through OpenAI- and Anthropic-compatible APIs.
+[`Strata`](https://github.com/Niko1221/Strata) serves Qwen Flash-Next and Inkling 2 Mini through OpenAI- and Anthropic-compatible APIs.
 The CUDA 13.0 build targets `sm_86`, covering Polaris's RTX A6000 and Titan's RTX 3090s. It includes the native engine,
 Python server and model preparation tools. Model weights and writable state stay outside the Nix store.
 

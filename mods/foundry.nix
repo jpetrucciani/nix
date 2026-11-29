@@ -203,7 +203,7 @@ let
               ] ++ (if enableNix then [
                 "NIX_PAGER=cat"
                 "NIX_PATH=nixpkgs=${pkgs.path}"
-                "PATH=/home/user/.local/state/nix/profiles/profile/bin:${base_path}"
+                "PATH=/home/${user}/.local/state/nix/profiles/profile/bin:${base_path}"
               ] else [
                 "PATH=${base_path}"
               ]);
@@ -316,7 +316,6 @@ let
   };
   foundry_python_313 = foundry {
     name = "python-3.13";
-    # note: broken at the moment!
     description = "a baseline python 3.13 image with common tools and a working nix install";
     layers = [
       (_base_pkgs pkgs)
@@ -325,7 +324,6 @@ let
   };
   foundry_python_314 = foundry {
     name = "python-3.14";
-    # note: broken at the moment!
     description = "a baseline python 3.14 image with common tools and a working nix install";
     layers = [
       (_base_pkgs pkgs)

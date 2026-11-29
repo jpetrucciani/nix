@@ -4,9 +4,10 @@ This is a NixOS work machine on the BlackEdge network. It inherits the shared `h
 
 ## What Is Special Here
 
-- uses internal `blackedge.local` DNS and search domains
-- mounts shared SMB and NFS resources
-- exposes a local SOCKS proxy via `services._3proxy`
+- uses internal `blackedge.local` search domains and runs `titanite` policy-aware DNS
+- mounts shared CIFS storage (`/mnt/win`) and enables NFS client support
+- exposes a tailnet SOCKS proxy via `common.tailnetSocks`
+- runs the `goblin` instances of `bezel-tumbler` and `hermes-agent`
 - keeps the firewall disabled because it lives on a trusted internal network
 
 ---

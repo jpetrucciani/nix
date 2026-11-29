@@ -4,7 +4,7 @@ This is a bare-metal server running nixos.
 
 ## bootstrap
 
-[This a special bare-metal server running on Hetzner](https://nixos.wiki/wiki/Install_NixOS_on_Hetzner_Online).
+[This is a special bare-metal server running on Hetzner](https://nixos.wiki/wiki/Install_NixOS_on_Hetzner_Online).
 
 ```bash
 # generate ssh key, add to github

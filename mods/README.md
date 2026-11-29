@@ -8,7 +8,7 @@ This directory contains my overlays for nixpkgs, but configured in a way that ot
 
 ### [hax/](./hax/)
 
-This directory contains other various hacky things. please ignore!
+Backing modules and Python linter configuration (`docker.nix`, `python-script/`) consumed by `mods/hax.nix`.
 
 ### [lang/](./lang/)
 
@@ -20,7 +20,7 @@ This directory contains path-named overrides for patching nixpkgs packages.
 
 ### [pkgs/](./pkgs/)
 
-This directory contains nix packages that I've built that are not yet ready for nixpkgs proper, or that don't make sense to open as a PR to nixpkgs proper
+Manual package overlays that are imported by `overlays.nix` rather than auto-discovered from `pkgs/` or auto-built in CI.
 
 ### [pog/](./pog/)
 

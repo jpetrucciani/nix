@@ -20,14 +20,12 @@ The name is shared because both surfaces are about "forge a practical image from
 
 ### OS images
 
-[`flake.nix`](https://github.com/jpetrucciani/nix/blob/main/flake.nix) exposes `osImages.<variant>` outputs such as:
+[`flake.nix`](https://github.com/jpetrucciani/nix/blob/main/flake.nix) exposes eleven `osImages.<variant>` outputs:
 
-- `.#osImages.iso`
-- `.#osImages.iso-installer`
-- `.#osImages.amazon`
-- `.#osImages.google-compute`
-- `.#osImages.google-compute-cuda`
-- `.#osImages.proxmox`
+- `.#osImages.iso` and `.#osImages.iso-installer`
+- `.#osImages.amazon`, `.#osImages.azure`, `.#osImages.digital-ocean`
+- `.#osImages.google-compute` and `.#osImages.google-compute-cuda`
+- `.#osImages.hyperv`, `.#osImages.proxmox`, `.#osImages.virtualbox`, and `.#osImages.vmware`
 
 All of those use [`hosts/foundry/configuration.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/foundry/configuration.nix) as the shared base profile, with [`hosts/foundry/images.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/foundry/images.nix) extending nixpkgs' native `system.build.images` variant set. That profile keeps things intentionally practical: SSH access, Tailscale, common shell/debug tools, and enough network driver coverage to boot on varied targets.
 
@@ -45,7 +43,7 @@ Typical use case: build a machine image that you will import into a cloud or boo
 - `foundry.hex`
 - `foundry.zaddy`
 
-These images are built with `nix2container`, carry a curated tool/runtime set, and in most cases include a working Nix install inside the image.
+These images are built on Linux with `nix2container` (resolved via `legacyPackages`), carry a curated tool/runtime set, and in most cases include a working Nix install inside the image.
 
 Typical use case: publish a reusable operations or build image to a registry without hand-maintaining a Dockerfile stack.
 

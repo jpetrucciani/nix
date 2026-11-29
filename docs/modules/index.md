@@ -27,6 +27,12 @@ System modules under `hosts/modules` let hosts share options, service wiring, an
 - A module configures software or a subsystem.
 - Many useful repo features involve both, a package to produce the binary, then a module to run and configure it.
 
+## Exported Flake Modules & Guides
+
+- `flake.nix` exports `nixosModules.codex-remote` and `nixosModules.claude-code-remote` for external consumers, backed by evaluation and VM tests in `tests/agent-remote.nix`.
+- For rootless Podman agent sandboxes, see the [Hermes Agent Sandboxes](/hermes-agent) guide.
+- Validate option schemas locally with `nix build .#checks.x86_64-linux.module-options-nixos` and `nix build .#checks.x86_64-linux.module-options-darwin`.
+
 ## Suggested Examples
 
 - `hosts/modules/servers/minifluxng.nix`

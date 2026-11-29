@@ -11,7 +11,7 @@ const referenceItems = [
   { text: 'Generated Package Index', link: '/reference/generated-packages' },
   { text: 'Generated Wrapper Index', link: '/reference/generated-wrappers' },
   { text: 'Generated Script Index', link: '/reference/generated-scripts' },
-  { text: 'Generated Workflow Index', link: '/reference/generated-workflows' }
+  { text: 'Generated Workflow Index', link: '/reference/generated-workflows' },
 ];
 
 export default defineConfig({
@@ -19,6 +19,7 @@ export default defineConfig({
   description: 'Pinned nixpkgs, layered overlays, custom packages, host configs, and repo-specific tooling',
   base,
   cleanUrls: true,
+  srcExclude: ['AGENTS.md'],
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: iconHref }],
     ['link', { rel: 'shortcut icon', href: iconHref }],
@@ -26,13 +27,17 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: '/nixos.svg',
+    editLink: {
+      pattern: 'https://github.com/jpetrucciani/nix/edit/main/docs/:path',
+      text: 'Edit this page on GitHub',
+    },
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Getting Started', link: '/getting-started' },
       { text: 'Learn Nix', link: '/learn-nix' },
       { text: 'Architecture', link: '/architecture' },
       { text: 'Tooling', link: '/tooling/index' },
-      { text: 'Reference', link: '/reference/index' }
+      { text: 'Reference', link: '/reference/index' },
     ],
     sidebar: [
       {
@@ -42,8 +47,8 @@ export default defineConfig({
           { text: 'Getting Started', link: '/getting-started' },
           { text: 'Learn Nix', link: '/learn-nix' },
           { text: 'Poglets Case Study', link: '/case-study-poglets' },
-          { text: 'Architecture', link: '/architecture' }
-        ]
+          { text: 'Architecture', link: '/architecture' },
+        ],
       },
       {
         text: 'Core Layers',
@@ -51,8 +56,9 @@ export default defineConfig({
           { text: 'Home Manager', link: '/home-manager' },
           { text: 'Hosts', link: '/hosts/index' },
           { text: 'Modules', link: '/modules/index' },
-          { text: 'Packages', link: '/packages/index' }
-        ]
+          { text: 'Hermes Agent Sandboxes', link: '/hermes-agent' },
+          { text: 'Packages', link: '/packages/index' },
+        ],
       },
       {
         text: 'Tooling',
@@ -65,31 +71,30 @@ export default defineConfig({
           { text: 'foundry', link: '/tooling/foundry' },
           { text: 'mica', link: '/tooling/mica' },
           { text: 'hms and hmx', link: '/tooling/hms-and-hmx' },
-          { text: 'scripts Outputs', link: '/tooling/scripts' }
-        ]
+          { text: 'Script Outputs', link: '/tooling/scripts' },
+        ],
       },
       {
         text: 'Operations',
         items: [
           { text: 'Daily Workflows', link: '/daily-workflows' },
-          { text: 'Hermes Agent Sandboxes', link: '/hermes-agent' },
           { text: 'Secrets', link: '/secrets' },
-          { text: 'CI and Automation', link: '/ci-and-automation' }
-        ]
+          { text: 'CI and Automation', link: '/ci-and-automation' },
+        ],
       },
       {
         text: 'Reference',
-        items: referenceItems
-      }
+        items: referenceItems,
+      },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/jpetrucciani/nix' }],
     search: {
-      provider: 'local'
-    }
+      provider: 'local',
+    },
   },
   markdown: {
     config: (md) => {
       md.use(footnote);
-    }
-  }
+    },
+  },
 });

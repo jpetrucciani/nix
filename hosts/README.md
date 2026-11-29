@@ -12,6 +12,10 @@ Most entries here are one of three things:
 
 ## In this directory
 
+### [AGENTS.md](./AGENTS.md)
+
+Scoped guidelines for editing hosts, shared defaults, and modules under `hosts/`.
+
 ### [agent-remote.nix](./agent-remote.nix)
 
 Shared account, environment, and systemd settings for the Codex and Claude Remote Control modules.
@@ -28,11 +32,11 @@ This is a large VM-oriented NixOS host.
 
 This directory contains the shared image-builder profile used for cloud images and ISOs.
 
-### [luna/](./luna)
+### [luna/](./luna/)
 
 This is a bare-metal physical nixos server!
 
-### [m1max/](./m1max)
+### [m1max/](./m1max/)
 
 This is my work M1 Max MacBook, managed with nix-darwin and Home Manager.
 
@@ -40,37 +44,37 @@ This is my work M1 Max MacBook, managed with nix-darwin and Home Manager.
 
 This is a NixOS install running on top of WSL2.
 
-### [modules/](./modules)
+### [modules/](./modules/)
 
-Additional modules for use in the various NixOS and nix-darwin host configurations.
+Additional modules for use in the NixOS and nix-darwin host configurations.
 
-### [neptune/](./neptune)
+### [neptune/](./neptune/)
 
 This is a bare-metal nixos server.
 
-### [phobos/](./phobos)
+### [phobos/](./phobos/)
 
 This is an experimental nixos install inside a VM.
 
-### [pluto/](./pluto)
+### [pluto/](./pluto/)
 
 This is my personal M5 Max MacBook, managed with nix-darwin and Home Manager.
 
-### [polaris/](./polaris)
+### [polaris/](./polaris/)
 
 This is a _large_ bare-metal nixos server with dual rtx a6000s!
 
-### [styx/](./styx)
+### [styx/](./styx/)
 
 This is an M2 Ultra Mac Studio server managed with nix-darwin.
 
-### [titan/](./titan)
-
-This is a bare-metal nixos server with a modern dedicated GPU!
-
-### [terra/](./terra)
+### [terra/](./terra/)
 
 This is one of my larger NixOS machines.
+
+### [titan/](./titan/)
+
+This is a bare-metal nixos server with a modern dedicated GPU!
 
 ### [voyager/](./voyager/)
 
@@ -78,24 +82,24 @@ This is a NixOS install running on top of WSL2.
 
 ### [common.nix](./common.nix)
 
-This file reduces duplication across NixOS configurations and contains common environment setup and services.
+Shared helper attribute set imported by NixOS and nix-darwin configurations for common environment setup and services.
 
 ### [common_darwin.nix](./common_darwin.nix)
 
-Shared defaults for nix-darwin machines.
+Shared defaults auto-imported by nix-darwin machines.
 
 ### [constants.nix](./constants.nix)
 
 Shared host names, ports, machine groups, and key material.
 
-### [jet-status.bash](./jet-status.bash)
-
-The bash prompt hook that sends git, k8s, nix, venv, timing and exit status to jet's status bar, sourced by `home.nix`.
-
 ### [global.nix](./global.nix)
 
-Shared base packages, Nix settings, and activation diffs for NixOS hosts.
+Shared base packages, Nix settings, and activation diffs auto-imported by NixOS hosts.
 
 ### [global_darwin.nix](./global_darwin.nix)
 
-Shared base packages, Nix settings, and activation diffs for nix-darwin hosts.
+Shared base packages, Nix settings, and activation diffs auto-imported by nix-darwin hosts.
+
+### [jet-status.bash](./jet-status.bash)
+
+The bash prompt hook that sends git, k8s, nix, venv, timing and exit status to jet's status bar, sourced by `home.nix`.

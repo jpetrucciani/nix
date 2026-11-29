@@ -37,7 +37,7 @@ features:
 
   - icon: 🖥️
     title: Repo-Specific Tooling
-    details: '<code>pog</code>, <code>hex</code>, <code>snowball</code>, <code>foundry</code>, and rebuild helpers turn the package set into daily workflows.'
+    details: '<code>pog</code>, <code>hex</code>, <code>snowball</code>, <code>foundry</code>, <code>mica</code>, and rebuild helpers turn the package set into daily workflows.'
     link: /tooling/index
     linkText: Browse tooling
 

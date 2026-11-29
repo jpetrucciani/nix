@@ -13,16 +13,21 @@ In plain terms, that means the repo publishes small runnable utilities at paths 
 
 ## Important Examples
 
-- `scripts.check_doc_links`
-- `scripts.check_readme_index`
+- `scripts.check_doc_links` (also exposed as app `.#check-doc-links`)
+- `scripts.check_readme_index` (also exposed as app `.#check-readme-index`)
+- `scripts.check_vale` (also exposed as app `.#check-vale`)
 - `scripts.ci_cache`
 
 ## Typical Usage
 
 ```bash
-nix run .#scripts.check_doc_links
-nix run .#scripts.check_readme_index
+nix run .#check-doc-links
+nix run .#check-readme-index
+nix run .#check-vale
 ```
+
+The same scripts remain available via `legacyPackages` as `nix run .#scripts.<name>`. The top-level `apps` evaluate
+through `lib.ciTools` so local runs avoid loading the full overlay stack.
 
 ## Source
 

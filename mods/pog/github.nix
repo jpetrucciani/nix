@@ -67,11 +67,12 @@ rec {
         { name = "pr"; envVar = "PR_URL"; description = "the url for the PR to merge"; }
       ];
       script = ''
+        out="$(mktemp)"
+        err="$(mktemp)"
+        trap 'rm -f -- "$out" "$err"' EXIT
         attempt=1
         while (( attempt <= maxattempts )); do
           echo "attempt $attempt/$maxattempts: ${gh} pr merge --auto --squash $pr"
-          out="$(mktemp)"
-          err="$(mktemp)"
           if ${gh} pr merge --auto --squash "$pr" >"$out" 2>"$err"; then
             echo "merge succeeded"
             cat "$out"

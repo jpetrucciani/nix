@@ -4,15 +4,23 @@ Secrets are managed with `agenix` under `secrets/`. That means the repo can keep
 
 ## Files
 
-- encrypted material: `*.age`
+- encrypted material: `*.age` (including per-service subdirectories such as `secrets/bella/` and `secrets/goblin/`)
 - recipient mapping: `secrets/secrets.nix`
 
 ## Standard Flow
+
+`agenix` comes from the flake input (and is installed by `home.nix`). NixOS hosts auto-import `agenix.nixosModules.default` in `flake.nix`.
 
 From the repository root, edit an existing secret with the rules file in scope:
 
 ```bash
 (cd secrets && agenix -e miniflux.age)
+```
+
+After changing recipient keys in `secrets/secrets.nix`, rekey all secrets:
+
+```bash
+(cd secrets && agenix -r)
 ```
 
 ## Add a New Secret

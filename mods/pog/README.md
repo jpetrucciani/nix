@@ -12,7 +12,8 @@ For the complete list, browse [`mods/pog`](./).
 
 ### [hex](https://github.com/jpetrucciani/hex)
 
-Hex is a nix module system that allows us to create powerful abstractions of other languages and configurations via nix! At the moment, this is the most useful for things like kubernetes specs!
+Hex is a flake input injected in [`default.nix`](../../default.nix) and exposed alongside `hexcast` and `nixrender` via
+[`nix.nix`](./nix.nix). It creates Nix-driven abstractions for external configurations such as Kubernetes specs.
 
 ### Cloud and Cluster Ops
 
@@ -29,7 +30,8 @@ Hex is a nix module system that allows us to create powerful abstractions of oth
 - [nix.nix](./nix.nix): Nix environment helpers plus `overlay-diff` and `overlay-check` for focused overlay validation.
 - [refresh.nix](./refresh.nix): transactional package refreshers with shared Nix update, build, validation, and atomic
   replacement helpers.
-- [ignore.nix](./ignore.nix): reusable gitignore line generators for common stacks.
+- [ignore.nix](./ignore.nix): reusable gitignore line generators for common stacks (plain attrset, not a `pog` command overlay).
+- [hax.nix](./hax.nix): utility `pog` tools such as `mitm2openapi`.
 - [general.nix](./general.nix): miscellaneous day-to-day helper commands.
 
 ### API and Automation

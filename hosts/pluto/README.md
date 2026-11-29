@@ -1,6 +1,6 @@
 # pluto
 
-This is my personal M2 Max Macbook, running MacOS and using nix-darwin and home-manager to manage things.
+This is my personal M5 Max MacBook, running macOS and using nix-darwin and Home Manager to manage things.
 
 ## setup
 

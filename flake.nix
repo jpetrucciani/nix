@@ -73,6 +73,10 @@
         pkgs = self.inputs.nixpkgs.legacyPackages.${system};
         treefmtLib = self.inputs.treefmt-nix.lib;
       }).jfmt);
+      ciTools = forAllSystems (system: import ./mods/ci-tools.nix {
+        inherit (self) inputs;
+        inherit system;
+      });
       nix2containerPkgs = packageSets.x86_64-linux.nix2container;
       upstreamPackageSets = forAllSystems
         (system: import self.inputs.nixpkgs {
@@ -120,14 +124,25 @@
           program = "${formatter.${system}}/bin/jfmt";
           meta.description = "Run the repository formatter and linters.";
         };
+        check-doc-links = {
+          type = "app";
+          program = "${ciTools.${system}.check_doc_links}/bin/check-doc-links";
+          meta.description = "Validate local markdown links across the repository.";
+        };
+        check-readme-index = {
+          type = "app";
+          program = "${ciTools.${system}.check_readme_index}/bin/check-readme-index";
+          meta.description = "Validate README.md directory indexes against the filesystem.";
+        };
+        check-vale = {
+          type = "app";
+          program = "${ciTools.${system}.check_vale}/bin/check-vale";
+          meta.description = "Run Vale prose linting over tracked Markdown files.";
+        };
       });
       legacyPackages = packageSets;
       lib = lib // {
-        inherit autoUpdatePackages customPackageDrvPaths overlayDelta;
-        ciTools = forAllSystems (system: import ./mods/ci-tools.nix {
-          inherit (self) inputs;
-          inherit system;
-        });
+        inherit autoUpdatePackages ciTools customPackageDrvPaths overlayDelta;
       };
       inherit (nix2containerPkgs) nix2container;
       pins = self.inputs;
@@ -139,10 +154,10 @@
         {
           default = pkgs.mkShell {
             name = "nix";
-            buildInputs = with pkgs; [
-              bun
-              jfmt
-              nixup
+            buildInputs = [
+              pkgs.bun
+              formatter.${system}
+              pkgs.nixup
             ];
           };
         }

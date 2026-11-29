@@ -64,7 +64,7 @@ This file does the module-level job:
 - defaults `services.poglets.package` to `pkgs.poglets`
 - creates the system user and group
 - declares the `systemd.services.poglets` unit
-- wires the module options into the final `ExecStart`
+- wires the module options into the unit `script` and loads `POGLETS_TOKEN` from `EnvironmentFile` (`cfg.secretFile`)
 
 This is the key package-vs-module distinction in practice:
 
@@ -82,6 +82,7 @@ First, the host imports the module:
 ```nix
 imports = [
   "${common.home-manager}/nixos"
+  (common.tailnetSocks { ip = ts_ip; })
   ./hardware-configuration.nix
   ../modules/servers/poglets.nix
 ];

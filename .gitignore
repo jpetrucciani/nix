@@ -19,3 +19,4 @@ nixcache.log
 __pycache__
 *.png
 *.jpg
+!AGENTS.md

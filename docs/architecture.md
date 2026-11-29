@@ -45,20 +45,22 @@ An overlay is just a function that receives a package set and returns additions 
 - [`overlays.nix`](https://github.com/jpetrucciani/nix/blob/main/overlays.nix) is the ordered list of local overlays.
 - [`mods/_pkgs.nix`](https://github.com/jpetrucciani/nix/blob/main/mods/_pkgs.nix) recursively imports `pkgs/*` and exposes those derivations at the top level.
 - [`mods/pkgs/`](https://github.com/jpetrucciani/nix/tree/main/mods/pkgs) adds higher-level package families and composed outputs.
+- [`mods/patches/`](https://github.com/jpetrucciani/nix/tree/main/mods/patches) applies path-named overrides that patch upstream nixpkgs packages.
 - [`mods/final.nix`](https://github.com/jpetrucciani/nix/blob/main/mods/final.nix) is the last pass for final assembly, formatter setup, and selected overrides.
 
-`flake.nix` publishes supported, non-broken derivations discovered under `pkgs/` as `packages`, which keeps flake
-validation focused on repository-owned package definitions. The complete overlayed package universe remains under
-`legacyPackages`, so ordinary installables still resolve through the standard flake fallback. The structural overlay
-manifest lives at `lib.overlayDelta.<system>` and can be inspected with `overlay-diff` or built selectively with
-`overlay-check`.
+`flake.nix` publishes supported, non-broken derivations discovered under `pkgs/` (excluding `meta.skipBuild = true`) as
+`packages`, which keeps flake validation focused on repository-owned package definitions. The complete overlayed package
+universe remains under `legacyPackages`, so ordinary installables still resolve through the standard flake fallback. The
+structural overlay manifest lives at `lib.overlayDelta.<system>` and can be inspected with `overlay-diff` or built
+selectively with `overlay-check`.
 
 ## User and Machine Layers
 
 - [`home.nix`](https://github.com/jpetrucciani/nix/blob/main/home.nix) is the main [Home Manager](/home-manager) entry point for the user environment.
 - [`hosts/<name>/configuration.nix`](https://github.com/jpetrucciani/nix/tree/main/hosts) contains per-machine system configuration.
-- [`hosts/common.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common.nix) and [`hosts/common_darwin.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common_darwin.nix) hold shared defaults.
-- [`hosts/modules/*`](https://github.com/jpetrucciani/nix/tree/main/hosts/modules) contains reusable service and configuration modules that hosts import as needed.
+- [`hosts/global.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/global.nix) is imported automatically by every NixOS host, while [`hosts/global_darwin.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/global_darwin.nix), [`hosts/common_darwin.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common_darwin.nix), and [`hosts/modules/darwin/`](https://github.com/jpetrucciani/nix/tree/main/hosts/modules/darwin) are imported automatically by every nix-darwin host.
+- [`hosts/common.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common.nix) is a shared helper attribute set imported manually by both NixOS and nix-darwin hosts.
+- [`hosts/modules/*`](https://github.com/jpetrucciani/nix/tree/main/hosts/modules) contains reusable service and configuration modules that hosts import as needed; `codex-remote` and `claude-code-remote` are also exported as top-level `nixosModules` in [`flake.nix`](https://github.com/jpetrucciani/nix/blob/main/flake.nix).
 
 ## Host Architecture
 

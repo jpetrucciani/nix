@@ -3,16 +3,6 @@
   --vp-sidebar-width: clamp(240px, 20vw, 300px);
 }
 
-.VPHomeFeatures .details a {
-  color: var(--vp-c-brand-1);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.VPHomeFeatures .details a:hover {
-  color: var(--vp-c-brand-2);
-}
-
 @media (min-width: 1280px) {
   .VPDoc.has-aside .content {
     width: min(1180px, calc(100vw - var(--vp-sidebar-width) - 224px - 96px)) !important;

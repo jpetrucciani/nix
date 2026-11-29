@@ -120,7 +120,7 @@ in
           target="''${target%%\?*}"
 
           case "$target" in
-            ""|http*|mailto:*|*://*|\#*)
+            ""|mailto:*|*://*|\#*)
               continue
               ;;
           esac
@@ -181,7 +181,7 @@ in
           | sort -u >"$doc_entries" || true
 
         find "$dir" -mindepth 1 -maxdepth 1 \( -type f -o -type d \) -printf '%f\n' \
-          | grep -v '^README.md$' \
+          | grep -v '^README\.md$' \
           | grep -v '^\.' \
           | while IFS= read -r entry; do
             if git check-ignore -q -- "$dir/$entry" 2>/dev/null; then
@@ -239,6 +239,7 @@ in
     '';
     ci_cache = writeBashBinChecked "ci_cache" ''
       set -euo pipefail
+      ${gnuPath}
 
       credentials_file="$(mktemp)"
       private_key_file="$(mktemp /tmp/cache.priv.pem.XXXXXX)"
@@ -267,9 +268,15 @@ in
       export POG_URI
 
       if (( $# == 0 )); then
+        shopt -s nullglob
         set -- ./result*
+        shopt -u nullglob
+        if (( $# == 0 )); then
+          echo "no build outputs matched ./result*" >&2
+          exit 1
+        fi
       fi
-      nix run .#nixcache -- "$@"
+      "${final.nixcache}/bin/nixcache" "$@"
       if [[ "''${CI_ARCHIVE_FLAKE:-true}" == true ]]; then
         TIMEFORMAT='Flake archive took %3R seconds'
         time nix flake archive --to "$POG_URI"

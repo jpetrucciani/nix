@@ -95,7 +95,7 @@ let
         , extraGlobalExcludes
         , extraFormatter
         , extraTreefmt ? { }
-        , projectRootFile ? ".git/config"
+        , projectRootFile ? "flake.nix"
         }:
         let
           _t = treefmtLib.mkWrapper pkgs (recursiveUpdate

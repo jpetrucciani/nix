@@ -42,7 +42,6 @@ final: prev:
     # attrIf helpers
     ifIsLinux = attrIf isLinux;
     ifIsArmLinux = attrIf isArmLinux;
-    ifIsUbuntu = attrIf isUbuntu;
     ifIsNixDarwin = attrIf isNixDarwin;
     ifIsDarwin = attrIf isDarwin;
     ifIsM1 = attrIf isM1;
@@ -105,7 +104,7 @@ final: prev:
     words = splitString " ";
     alias = name: x:
       writeShellScriptBin name
-        ''exec ${if isDerivation x then exe x else x} "$@"'';
+        ''exec ${if isDerivation x then getExe x else x} "$@"'';
     overridePackage = pkg:
       let
         path = head (splitString ":" pkg.meta.position);
@@ -132,6 +131,7 @@ final: prev:
           chmod +x $out/bin/${name}
           shellcheck $out/bin/${name}
         '';
+        meta.mainProgram = name;
       };
     pythonScriptRuffConfig = ./hax/python-script/ruff.toml;
     pythonScriptTyConfig = ./hax/python-script/ty.toml;
@@ -220,19 +220,6 @@ final: prev:
     drvsExcept = x: e:
       with { excludeNames = concatMap attrNames (attrValues e); };
       flatten (drvs (filterAttrsRecursive (n: _: !elem n excludeNames) x));
-    dmgOverride = name: pkg:
-      with rec {
-        src = sources."dmg-${name}";
-        msg = "${name}: src ${src.version} != pkg ${pkg.version}";
-        checkVersion = lib.assertMsg (pkg.version == src.version) msg;
-      };
-      if isDarwin then
-        assert checkVersion;
-        (mkDmgPackage name src) // {
-          originalPackage = pkg;
-        }
-      else
-        pkg;
     qlScript = name: command:
       (writeBashBinChecked name ''
         ${pkgs.up}/bin/up --unsafe-full-throttle -c '${command}'

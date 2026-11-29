@@ -807,13 +807,13 @@ rec {
       fi
       repo="$(${final.coreutils}/bin/realpath -e -- "$repo")"
 
-      upstream="path:$repo#pins.nixpkgs.legacyPackages.$system.$attribute.drvPath"
+      upstream="$repo#pins.nixpkgs.legacyPackages.$system.$attribute.drvPath"
       if ${var.notEmpty "nixpkgs"}; then
         upstream="github:NixOS/nixpkgs/$nixpkgs#legacyPackages.$system.$attribute.drvPath"
       fi
       ${final.nvd}/bin/nvd diff \
         "$(${final._nix}/bin/nix eval --raw --no-write-lock-file "$upstream")" \
-        "$(${final._nix}/bin/nix eval --raw --no-write-lock-file "path:$repo#legacyPackages.$system.$attribute.drvPath")"
+        "$(${final._nix}/bin/nix eval --raw --no-write-lock-file "$repo#legacyPackages.$system.$attribute.drvPath")"
     '';
   };
 
@@ -861,7 +861,7 @@ rec {
         ${final._nix}/bin/nix eval \
           --json \
           --no-write-lock-file \
-          "path:$repo#lib.overlayDelta.$system"
+          "$repo#lib.overlayDelta.$system"
       )
       custom_only=0
       overrides_only=0
@@ -955,7 +955,7 @@ rec {
         ${final._nix}/bin/nix eval \
           --json \
           --no-write-lock-file \
-          "path:$repo#lib.overlayDelta.$system"
+          "$repo#lib.overlayDelta.$system"
       )
 
       attributes=("$@")
@@ -968,7 +968,7 @@ rec {
             --json \
             --no-write-lock-file \
             --apply builtins.attrNames \
-            "path:$repo#packages.$system" \
+            "$repo#packages.$system" \
             | ${final.jq}/bin/jq -r '.[]'
         )
       elif [ "''${#attributes[@]}" -eq 0 ]; then
@@ -984,7 +984,7 @@ rec {
           >/dev/null; then
           die "'$attribute' is not declared by the local overlay stack"
         fi
-        installables+=("path:$repo#legacyPackages.$system.$attribute")
+        installables+=("$repo#legacyPackages.$system.$attribute")
       done
 
       printf 'building %s overlay attribute(s) for %s\n' "''${#installables[@]}" "$system"

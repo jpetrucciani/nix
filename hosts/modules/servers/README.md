@@ -126,7 +126,7 @@ project when it needs its own working directory for CLAUDE.md, local permissions
 instances with every on-demand session in its own worktree. Claude checks for a Git repository or worktree hooks at
 startup and archives server sessions on stop when running without a pre-created session. Use `spawn = "session"`
 for a single session or `defaultInstance.enable = false` to run only named instances.
-[Claude session modes and resume behavior](https://code.claude.com/docs/en/remote-control#start-a-remote-control-session)
+[Claude session modes and resuming sessions](https://code.claude.com/docs/en/remote-control#start-a-remote-control-session)
 
 ```sh
 systemctl --user status claude-code-remote claude-code-remote-example

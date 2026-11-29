@@ -43,7 +43,7 @@ const sections = {
     file: 'reference/generated-scripts.md',
     title: 'Generated Script Index',
     description: 'Script outputs parsed from `scripts.nix` are listed here.',
-    guide: { text: 'scripts Outputs', link: '/tooling/scripts' },
+    guide: { text: 'Script Outputs', link: '/tooling/scripts' },
   },
   workflows: {
     file: 'reference/generated-workflows.md',
@@ -73,11 +73,11 @@ const modulePurposeOverrides = {
 };
 
 const packagePurposeOverrides = {
-  'pkgs/ai/chatbot-ui.nix': 'Builds `chatbot-ui` as a runnable Next.js application for OpenAI-compatible backends.',
   'pkgs/ai/codex-latest.nix': 'Overrides Codex with a pinned release and Nix daemon integration.',
   'pkgs/ai/genai-toolbox.nix': 'Builds `genai-toolbox`, an MCP server focused on database integrations.',
   'pkgs/cli/mica.nix': 'Builds the `mica` terminal UI for managing Nix environments.',
   'pkgs/cli/slack-notifier.nix': 'Builds a CLI that posts messages and attachments to Slack incoming webhooks.',
+  'pkgs/cli/zertbot.nix': 'Bundles Certbot with common DNS authenticator plugins.',
   'pkgs/cloud/fake-gcs-server.nix': 'Builds a local Google Cloud Storage emulator service.',
   'pkgs/cloud/gcsproxy.nix': 'Builds a reverse proxy for Google Cloud Storage.',
   'pkgs/mcp/loki-mcp.nix': 'Builds an MCP server for Loki queries and log workflows.',
@@ -91,6 +91,7 @@ const packagePurposeOverrides = {
 const scriptPurposeOverrides = {
   check_doc_links: 'Scans markdown files for broken local links.',
   check_readme_index: 'Compares README directory indexes against actual directory contents.',
+  check_vale: 'Runs the pinned, offline Vale linter over tracked Markdown files.',
   ci_cache: 'Sets up credentials and runs the repository cache helper for CI builds.',
 };
 
@@ -171,6 +172,96 @@ function pickFirstMatch(text, patterns) {
     }
   }
   return null;
+}
+
+function pickLastMatch(text, patterns) {
+  for (const pattern of patterns) {
+    const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+    const globalPattern = new RegExp(pattern.source, flags);
+    let last = null;
+    for (const match of text.matchAll(globalPattern)) {
+      if (match[1] && match[1].trim() !== '') {
+        last = match[1].trim();
+      }
+    }
+    if (last) {
+      return last;
+    }
+  }
+  return null;
+}
+
+function extractLeadingComment(text) {
+  const firstLine = text.split(/\r?\n/, 1)[0] || '';
+  const match = firstLine.match(/^#\s+(.+)$/);
+  if (!match) {
+    return null;
+  }
+  const cleaned = match[1].trim();
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+function stripRelativeMarkdownLinks(text) {
+  return text.replace(/\[([^\]]+)\]\((?!https?:\/\/)[^)]+\)/g, '$1');
+}
+
+const readmeSummaryCache = new Map();
+
+function extractReadmeSummaries(readmeRepoPath) {
+  if (readmeSummaryCache.has(readmeRepoPath)) {
+    return readmeSummaryCache.get(readmeRepoPath);
+  }
+
+  const summaries = new Map();
+  const text = readRepoText(readmeRepoPath);
+  if (text !== '') {
+    const lines = text.split(/\r?\n/);
+    let currentKey = null;
+    let paragraph = [];
+
+    const flush = () => {
+      if (currentKey && paragraph.length > 0 && !summaries.has(currentKey)) {
+        const joined = stripRelativeMarkdownLinks(paragraph.join(' ').replace(/\s+/g, ' ').trim());
+        if (joined !== '') {
+          summaries.set(currentKey, joined);
+        }
+      }
+      currentKey = null;
+      paragraph = [];
+    };
+
+    for (const line of lines) {
+      const heading = line.match(/^###\s+\[[^\]]+\]\(\.\/([^)]+)\)\s*$/);
+      if (heading) {
+        flush();
+        currentKey = heading[1].replace(/\/+$/, '');
+        continue;
+      }
+      if (/^#{1,6}\s+/.test(line) || /^---+$/.test(line.trim())) {
+        flush();
+        continue;
+      }
+      if (!currentKey) {
+        continue;
+      }
+      const trimmed = line.trim();
+      if (trimmed === '') {
+        if (paragraph.length > 0) {
+          flush();
+        }
+        continue;
+      }
+      if (trimmed.startsWith('```') || trimmed.startsWith('|') || trimmed.startsWith('- ')) {
+        flush();
+        continue;
+      }
+      paragraph.push(trimmed);
+    }
+    flush();
+  }
+
+  readmeSummaryCache.set(readmeRepoPath, summaries);
+  return summaries;
 }
 
 function getIndentedBlockLines(text, key) {
@@ -322,7 +413,19 @@ function friendlyWorkflowLabel(repoPath) {
 }
 
 function summarizeModule(repoPath) {
-  return modulePurposeOverrides[repoPath] || null;
+  if (modulePurposeOverrides[repoPath]) {
+    return modulePurposeOverrides[repoPath];
+  }
+
+  const group = repoPath.split('/')[2];
+  if (group) {
+    const readmeSummary = extractReadmeSummaries(`hosts/modules/${group}/README.md`).get(path.basename(repoPath));
+    if (readmeSummary) {
+      return readmeSummary;
+    }
+  }
+
+  return extractLeadingComment(readRepoText(repoPath));
 }
 
 function summarizePackage(repoPath) {
@@ -331,7 +434,10 @@ function summarizePackage(repoPath) {
   }
 
   const text = readRepoText(repoPath);
-  return pickFirstMatch(text, [/meta\.description\s*=\s*"([^"$]+)"/, /description\s*=\s*"([^"$]+)"/]);
+  return (
+    pickLastMatch(text, [/meta\.description\s*=\s*"([^"$]+)"/, /description\s*=\s*"([^"$]+)"/]) ||
+    extractLeadingComment(text)
+  );
 }
 
 function summarizeWrapper(repoPath) {
@@ -340,6 +446,11 @@ function summarizeWrapper(repoPath) {
   }
   if (repoPath === 'mods/hax.nix') {
     return 'Provides lower-level helper primitives used by other repo tooling.';
+  }
+
+  const comment = extractLeadingComment(readRepoText(repoPath));
+  if (comment) {
+    return comment;
   }
 
   const domain = path.basename(repoPath, '.nix');
@@ -405,6 +516,8 @@ function collectHosts() {
     }
   }
 
+  const hostSummaries = extractReadmeSummaries('hosts/README.md');
+
   return hostDirectories
     .sort((a, b) => a.localeCompare(b))
     .map((name) => {
@@ -414,14 +527,15 @@ function collectHosts() {
       const readmeRepoPath = `${repoPath}/README.md`;
       const hasHardwareConfig = repoPathExists(hardwareRepoPath);
       const hasReadme = repoPathExists(readmeRepoPath);
+      const readmeNote = hostSummaries.get(name);
       let group;
       let summary;
       if (nixosHosts.has(name)) {
         group = 'NixOS hosts';
-        summary = 'Exported as a NixOS host.';
+        summary = readmeNote || 'Exported as a NixOS host.';
       } else if (darwinHosts.has(name)) {
         group = 'nix-darwin hosts';
-        summary = 'Exported as a nix-darwin host.';
+        summary = readmeNote || 'Exported as a nix-darwin host.';
       } else if (imageProfiles.has(name)) {
         group = 'Image profiles';
         summary = 'Used by `osImages`, without a host output.';
@@ -443,23 +557,59 @@ function collectHosts() {
     });
 }
 
+function walkPackageFiles(rootDir) {
+  if (!fs.existsSync(rootDir)) {
+    return [];
+  }
+
+  const files = [];
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    const entries = fs.readdirSync(current, { withFileTypes: true });
+    if (current !== rootDir) {
+      const defaultEntry = entries.find((entry) => entry.isFile() && entry.name === 'default.nix');
+      if (defaultEntry) {
+        files.push(path.join(current, defaultEntry.name));
+        continue;
+      }
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) {
+        continue;
+      }
+      const absolutePath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(absolutePath);
+        continue;
+      }
+      if (entry.isFile() && absolutePath.endsWith('.nix')) {
+        files.push(absolutePath);
+      }
+    }
+  }
+
+  return files.sort((a, b) => toPosix(path.relative(repoRoot, a)).localeCompare(toPosix(path.relative(repoRoot, b))));
+}
+
 function collectModules() {
-  return walkFiles(path.join(repoRoot, 'hosts/modules'), (absolutePath) => absolutePath.endsWith('.nix')).map(
-    (absolutePath) => {
-      const repoPath = repoPathFromAbsolute(absolutePath);
-      return {
-        label: friendlyModuleLabel(repoPath),
-        group: repoPath.split('/')[2] || 'other',
-        repoPath,
-        repoUrl: toBlobUrl(repoPath),
-        summary: summarizeModule(repoPath),
-      };
-    },
-  );
+  return walkFiles(path.join(repoRoot, 'hosts/modules'), (absolutePath) => {
+    const repoPath = repoPathFromAbsolute(absolutePath);
+    return repoPath.endsWith('.nix') && repoPath !== 'hosts/modules/darwin/default.nix';
+  }).map((absolutePath) => {
+    const repoPath = repoPathFromAbsolute(absolutePath);
+    return {
+      label: friendlyModuleLabel(repoPath),
+      group: repoPath.split('/')[2] || 'other',
+      repoPath,
+      repoUrl: toBlobUrl(repoPath),
+      summary: summarizeModule(repoPath),
+    };
+  });
 }
 
 function collectPackages() {
-  return walkFiles(path.join(repoRoot, 'pkgs'), (absolutePath) => absolutePath.endsWith('.nix')).map((absolutePath) => {
+  return walkPackageFiles(path.join(repoRoot, 'pkgs')).map((absolutePath) => {
     const repoPath = repoPathFromAbsolute(absolutePath);
     return {
       label: friendlyPackageLabel(repoPath),
@@ -483,7 +633,12 @@ function collectWrappers() {
     wrapperPaths.push(haxPath);
   }
 
-  wrapperPaths.push(...walkFiles(path.join(repoRoot, 'mods/pog'), (absolutePath) => absolutePath.endsWith('.nix')));
+  wrapperPaths.push(
+    ...walkFiles(path.join(repoRoot, 'mods/pog'), (absolutePath) => {
+      const repoPath = repoPathFromAbsolute(absolutePath);
+      return repoPath.endsWith('.nix') && repoPath !== 'mods/pog/ignore.nix';
+    }),
+  );
 
   return Array.from(new Set(wrapperPaths.map((absolutePath) => repoPathFromAbsolute(absolutePath))))
     .sort((a, b) => a.localeCompare(b))
@@ -594,7 +749,7 @@ function renderHostsPage(entries) {
       ]
         .filter(Boolean)
         .join(', ');
-      lines.push(`- \`${entry.name}\`, ${entry.summary} ${links}`);
+      lines.push(`- \`${entry.name}\`: ${entry.summary} ${links}`);
     }
     lines.push('');
   }

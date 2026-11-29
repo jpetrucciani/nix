@@ -24,7 +24,8 @@ hms switch
 hms
 ```
 
-Equivalent behavior is defined in `mods/hms.nix`.
+Equivalent behavior is defined in `mods/hms.nix`. Note that `hms` runs `git -C ~/cfg pull origin main` before every
+action, including `build` and `diff`.
 
 On NixOS, `diff` combines `nvd diff` with the systemd activation plan from `dry-activate`. On nix-darwin it combines
 `nvd diff` with changed launchd plist definitions. Here, `switch` means "build the configuration and activate it on the
@@ -104,9 +105,20 @@ bun run docs:dev
 ```bash
 nix flake check --no-build --no-write-lock-file
 nix run .#jfmt -- --ci
-nix run .#scripts.check_doc_links
-nix run .#scripts.check_readme_index
-nix run .#scripts.check_vale
+nix run .#check-doc-links
+nix run .#check-readme-index
+nix run .#check-vale
+```
+
+Because CI evaluates the flake with `--no-build`, build relevant checks under `checks.<system>` locally when touching
+modules, `pog` scripts, or `snowball` bundles:
+
+```bash
+nix build .#checks.x86_64-linux.check-pog-scripts
+nix build .#checks.x86_64-linux.module-options-nixos
+nix build .#checks.x86_64-linux.module-options-darwin
+nix build .#checks.x86_64-linux.agent-remote-eval
+nix build .#checks.x86_64-linux.snowball-script
 ```
 
 To evaluate every supported custom package, including heavy packages that are excluded from `__j_custom`:
@@ -120,4 +132,4 @@ nix eval --json --no-write-lock-file \
 
 - [hms and hmx](/tooling/hms-and-hmx)
 - [pog](/tooling/pog)
-- [scripts outputs](/tooling/scripts)
+- [Script Outputs](/tooling/scripts)

@@ -52,5 +52,5 @@ jobs:
       - run: |
           image="docker://$(nix eval --impure --raw .#foundry.${{ matrix.image }}.imageName)"
           tag="$(nix eval --impure --raw .#foundry.${{ matrix.image }}.imageTag)"
-          skopeo --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$image:$tag" "$image:$(date +"%F")"
-          skopeo --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$image:$tag" "$image:latest"
+          nix run .#skopeo -- --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$image:$tag" "$image:$(date +"%F")"
+          nix run .#skopeo -- --registries-conf "$REGISTRIES_CONF" --insecure-policy copy --retry-times 2 "$image:$tag" "$image:latest"

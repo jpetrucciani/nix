@@ -22,9 +22,9 @@ It is useful when you want your user environment to be reproducible across machi
 ## What `home.nix` Does
 
 - Reuses the same overlays as the rest of the repo with [`nixpkgs.overlays = import ./overlays.nix`](https://github.com/jpetrucciani/nix/blob/main/home.nix).
-- Enables Home Manager itself and configures the core user environment.
-- Installs a large set of base tools, repo-local packages, and wrapper collections.
-- Switches behavior based on `machine-name`, platform, and a few environment signals.
+- Configures the core user environment when imported as a NixOS or nix-darwin Home Manager user module via `hosts/common.nix` (receiving `flake` and `machine-name` in module arguments).
+- Installs base tools, repo-local packages, and wrapper collections.
+- Switches behavior based on `machine-name`, platform, and environment signals.
 
 ## Why It Matters
 

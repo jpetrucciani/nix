@@ -8,7 +8,7 @@ let
   updatePkgs = pkgs // {
     inherit flake;
     inherit (finalOverlay) _nix;
-    inherit (import inputs.pog { inherit pkgs system; }) pog;
+    inherit (import inputs.pog { inherit pkgs system; }) _ pog;
   };
 in
 {

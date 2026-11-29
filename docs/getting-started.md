@@ -21,11 +21,15 @@ nix flake show --no-write-lock-file
 
 Find your system in the flake output, then pick one package or host name to trace. Package recipes live under `pkgs/` or `mods/pkgs/`, while host outputs come from the lists in `hosts/constants.nix`. A host build is a separate, usually much larger step.
 
-Enter the development shell when you want the repo's formatters and helper tools:
+Enter the development shell when you want the repo's formatters and helper tools (`bun`, `jfmt`, and `nixup`):
 
 ```bash
 nix develop
 ```
+
+If you use `direnv`, `.envrc` loads the same dev shell automatically via `use flake`. `flake.nix` also declares
+`https://cache.g7c.us` in `nixConfig` so supported builds can fetch cached closures when you accept the flake's binary
+cache settings.
 
 ## Choose a Next Task
 

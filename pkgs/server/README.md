@@ -67,7 +67,7 @@ Makes RDpgw treat an already-rendered help request as a successful exit instead 
 
 ### [smoothmq.nix](./smoothmq.nix)
 
-[smoothmq](https://github.com/poundifdef/SmoothMQ) is A drop-in replacement for SQS designed for great developer experience and efficiency
+[smoothmq](https://github.com/poundifdef/SmoothMQ) is a drop-in replacement for SQS designed for great developer experience and efficiency
 
 ### [titanite.nix](./titanite.nix)
 
@@ -83,6 +83,9 @@ Pinned release version and platform hashes consumed by the package.
 ### [tumbler.nix](./tumbler.nix)
 
 tumbler runs coding agent workers for a bezel control plane.
+
+Run `nix run .#tumbler.refreshScript -- VERSION` to refresh the pinned platform artifact. Once the plain-text
+`https://static.g7c.us/tumbler/latest` endpoint is published, `VERSION` may be omitted.
 
 ### [tumbler.json](./tumbler.json)
 

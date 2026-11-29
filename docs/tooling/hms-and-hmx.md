@@ -15,6 +15,9 @@ working.
 
 ## Behavioral Notes
 
+- `hms` expects the repo checkout at `~/cfg` and a `machine-name` command on `PATH` (installed by `home.nix`). It runs
+  `git -C ~/cfg pull origin main` before every action, including `hms build` and `hms diff`. `hmx.<host>` also builds
+  against `$HOME/cfg#<host>`.
 - `build` builds the system configuration and prints its store path without activating it.
 - `diff` builds the system configuration, then uses `nvd diff` to show system closure changes.
 - On NixOS, `diff` also runs `switch-to-configuration dry-activate` to show the systemd units and activation work that a

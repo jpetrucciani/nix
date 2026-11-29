@@ -25,9 +25,9 @@ If you want to make a safe change:
 4. Run the repository guardrails:
    - `nix flake check --no-build --no-write-lock-file`
    - `nix run .#jfmt -- --ci`
-   - `nix run .#scripts.check_doc_links`
-   - `nix run .#scripts.check_readme_index`
-   - `nix run .#scripts.check_vale`
+   - `nix run .#check-doc-links`
+   - `nix run .#check-readme-index`
+   - `nix run .#check-vale`
 5. Build the thing you touched:
    - Linux host: `nix build .#nixosConfigurations.<host>.config.system.build.toplevel`
    - Darwin host: `nix build .#darwinConfigurations.<host>.system`

@@ -112,8 +112,10 @@ kshell \
 
 ## Notes
 
+- `--podtimeout` sets the pod readiness timeout (default `1m`).
 - `--env`, `--labels`, selectors, and resource flags all expect comma-separated `key=value` pairs.
-- `--volumesecrets` and `--volumeconfigmaps` expect `source=/mount/path`.
+- `--volumesecrets` and `--volumeconfigmaps` expect `source=/mount/path` and mount read-only.
+- Pods launch with `--rm`, `--restart Never`, and `--image-pull-policy=Always`.
 - Values are merged into `kubectl run --override-type=strategic --overrides`, so container-level fields augment the generated pod instead of replacing it wholesale.
 - If you need more than one mount of the same secret or ConfigMap at different paths, the current helper is still a bit opinionated. At that point, YAML may be less offensive than more flag syntax.
 

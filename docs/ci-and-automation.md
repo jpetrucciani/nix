@@ -4,14 +4,16 @@ This repo uses GitHub Actions for formatting, docs validation, site deployment, 
 
 ## Main Workflows
 
-- `check.yml`: flake evaluation, `jfmt`, docs helper checks, and the pinned, offline Vale wrapper.
-- `publish_ci_tools.yml` publishes signed CI tool closures and manifests when their recipes or pins change on `main`.
-- `docs.yml`: build and deploy the VitePress docs site to GitHub Pages.
-- `build.yml`: evaluate every supported custom package, build the non-heavy package batch, and push it to the cache.
+- `check.yml`: flake evaluation, `jfmt`, VitePress docs build, docs helper checks, and the pinned, offline Vale wrapper.
+- `publish_ci_tools.yml`: publishes signed CI tool closures and manifests when their recipes or pins change on `main`.
+- `docs.yml`: builds and deploys the VitePress docs site to GitHub Pages on pushes to `main`.
+- `build.yml`: evaluates every supported custom package, builds the non-heavy package batch, and pushes it to the cache.
 - `foundry.yml`: foundry image builds and registry publishing. See [foundry](/tooling/foundry) for what those outputs are.
-- `update.yml`: scheduled flake input updates with PR automation.
-- `update_pkgs.yml`: metadata-driven package update automation.
-- `mica.yml`: publish index artifacts for mica.
+- `update.yml`: scheduled flake input updates with PR and automerge automation.
+- `update_pkgs.yml`: metadata-driven package update automation with automerge.
+- `refresh_update_prs.yml`: rebases open automerge update PRs onto `main` when `main` advances.
+- `todo_reminder.yml`: weekly check for dated `TODO` comments that have come due.
+- `mica.yml`: publishes index artifacts for `mica`.
 
 ## CI Tool Cache
 
@@ -27,26 +29,22 @@ to backfill manifests.
 
 ## Docs Quality Gates
 
-Two separate docs-related checks exist in CI.
-
-`check.yml` runs the local evaluation and docs guardrails:
+`check.yml` runs on every push to `main` and every pull request. It evaluates the flake, runs `jfmt --ci`, builds the
+VitePress site with `bun run docs:build`, and runs the link, README index, and Vale checks via
+`.github/scripts/tool-cache.sh`. Locally, run the matching commands:
 
 ```bash
 nix flake check --no-build --no-write-lock-file
-nix run .#scripts.check_doc_links
-nix run .#scripts.check_readme_index
-nix run .#scripts.check_vale
+nix run .#jfmt -- --ci
+nix run .#check-doc-links
+nix run .#check-readme-index
+nix run .#check-vale
+cd docs && bun install --frozen-lockfile && bun run docs:build
 ```
 
 The Vale package includes its configured styles, so CI does not download prose-checking dependencies at runtime.
 
-`docs.yml` builds the VitePress site itself:
-
-```bash
-cd docs
-bun install --frozen-lockfile
-bun run docs:build
-```
+`docs.yml` runs on pushes to `main` (or manual dispatch) to build and publish the VitePress site to GitHub Pages.
 
 ## Package Evaluation and Updates
 

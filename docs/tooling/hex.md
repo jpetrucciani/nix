@@ -6,7 +6,7 @@
 
 - `default.nix` imports `hex`, `hexcast`, and `nixrender` into the shared package set.
 - `examples/hex/README.md` shows the local example flow.
-- `mods/pog/nix.nix` exposes `hex` and `hexcast` as part of the repo's `nix`-oriented tool surface.
+- `mods/pog/nix.nix` exposes `hex`, `hexcast`, and `nixrender` as part of the repo's `nix`-oriented tool surface.
 
 ## Why It Matters Here
 

@@ -151,7 +151,7 @@ in
         }) else prev.time;
 
   htop-noaffinity = prev.htop.overrideAttrs (old: {
-    configureFlags = (final.lib.lists.remove [ "--enable-affinity" ] (old.configureFlags or [ ])) ++ [ "--disable-affinity" ];
+    configureFlags = (final.lib.lists.remove "--enable-affinity" (old.configureFlags or [ ])) ++ [ "--disable-affinity" ];
   });
 
   bomber-go =

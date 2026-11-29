@@ -45,10 +45,9 @@ For a host configuration under `hosts/<machine>/configuration.nix`:
 
 Keep each instance's `uid` unique and stable. A writable mount must be owned by
 the instance user or otherwise grant that user access through host permissions.
-After rebuilding the host, start the gateway:
+After rebuilding the host, verify the gateway service (instances start automatically by default unless `autoStart = false`):
 
 ```bash
-sudo systemctl start podman-hermes-agent-coder.service
 sudo systemctl status podman-hermes-agent-coder.service
 ```
 

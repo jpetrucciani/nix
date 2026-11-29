@@ -25,6 +25,7 @@ jobs:
         run: echo "attrs=$(nix eval --json --no-write-lock-file .#lib.autoUpdatePackages.x86_64-linux)" >> "$GITHUB_OUTPUT"
   update:
     needs: discover
+    if: ${{ needs.discover.outputs.attrs != '[]' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false

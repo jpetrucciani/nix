@@ -7,8 +7,9 @@ Hosts are intentionally thin. Shared behavior belongs in modules and overlays, w
 ## Key Files
 
 - [`hosts/constants.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/constants.nix): host names, machine groups, ports, key material, shared constants.
-- [`hosts/common.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common.nix): shared NixOS defaults.
-- [`hosts/common_darwin.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common_darwin.nix): shared darwin defaults.
+- [`hosts/global.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/global.nix): base packages, Nix settings, and activation diffs auto-imported by every NixOS host.
+- [`hosts/global_darwin.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/global_darwin.nix) and [`hosts/common_darwin.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common_darwin.nix): shared nix-darwin base and defaults auto-imported alongside [`hosts/modules/darwin/`](https://github.com/jpetrucciani/nix/tree/main/hosts/modules/darwin).
+- [`hosts/common.nix`](https://github.com/jpetrucciani/nix/blob/main/hosts/common.nix): shared helper attribute set imported by both NixOS and nix-darwin host configs.
 - [`hosts/<name>/configuration.nix`](https://github.com/jpetrucciani/nix/tree/main/hosts): per-host config.
 
 ## Host Families
