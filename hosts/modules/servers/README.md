@@ -91,6 +91,100 @@ Check the deployed service with `curl -fsS http://HOST:PORT/health`.
 The response reports fast-kernel availability, batch limits, completed batches and requests, and the largest completed batch.
 See the [server guide](https://github.com/jpetrucciani/clef-flash-server#readme) for download and request examples.
 
+### [claude-code-remote.nix](./claude-code-remote.nix)
+
+Run a Claude Code Remote Control endpoint for each configured workspace. Import
+`nixosModules.claude-code-remote` or the module file directly.
+
+```nix
+{ pkgs, ... }:
+{
+  services.claude-code-remote = {
+    enable = true;
+    user = "alice";
+    workingDirectory = "/home/alice/projects";
+    extraPackages = with pkgs; [ git openssh nix ];
+    instances.example = {
+      workingDirectory = "/home/alice/projects/example";
+      name = "Example";
+      spawn = "worktree";
+      capacity = 8;
+    };
+  };
+}
+```
+
+As the service user, run `claude auth login` and `claude auth status`. In each configured directory, run
+`claude` to accept workspace trust, then run `claude remote-control` interactively to complete any first-use prompts.
+Use the same `CLAUDE_CONFIG_DIR` in both environments if you override it. Stop the interactive endpoint before
+starting the associated unit. Sign in to the same Claude account and organization in the mobile app and open Code.
+For ordinary interactive sessions, Claude also supports the optional `remoteControlAtStartup` setting.
+[Claude Remote Control documentation](https://code.claude.com/docs/en/remote-control)
+
+The default `same-dir` instance starts up to 32 sessions in its configured directory. Use a named instance for a
+project when it needs its own working directory for CLAUDE.md, local permissions, or MCP. The module starts worktree
+instances with every on-demand session in its own worktree. Claude checks for a Git repository or worktree hooks at
+startup and archives server sessions on stop when running without a pre-created session. Use `spawn = "session"`
+for a single session or `defaultInstance.enable = false` to run only named instances.
+[Claude session modes and resume behavior](https://code.claude.com/docs/en/remote-control#start-a-remote-control-session)
+
+```sh
+systemctl --user status claude-code-remote claude-code-remote-example
+journalctl --user -u claude-code-remote -f
+```
+
+### [codex-remote.nix](./codex-remote.nix)
+
+Run one managed Codex app-server for the account. Import `nixosModules.codex-remote` or the module file directly.
+The module defaults to `pkgs.codex-latest` from this repo. With plain nixpkgs, set
+`package = inputs.cfg.packages.${pkgs.stdenv.hostPlatform.system}.codex-latest;` using your input name.
+
+```nix
+{ pkgs, ... }:
+{
+  services.codex-remote = {
+    enable = true;
+    user = "alice";
+    extraPackages = with pkgs; [ git openssh nix ];
+  };
+}
+```
+
+The managed daemon uses the account's existing Codex state and Unix control socket. Each thread can have its own working
+directory. The module sets Codex's remote-control and daemon updater preferences in mutable settings and uses the
+Nix store executable directly. Keep `autoUpdate` disabled. Changing the service's package changes the executable
+on the next service start, including after a rollback.
+
+As the service user, use the configured package and the same `CODEX_HOME` as the unit. Export your `codeHome`
+override in that shell if you set one. Run `codex login` if needed and check `codex login status`. Before adopting
+an existing daemon, finish any active work and stop it with `codex app-server daemon stop`. From then on, use
+`systemctl --user` for daemon lifecycle commands.
+
+```sh
+systemctl --user status codex-remote
+journalctl --user -u codex-remote -f
+codex app-server daemon version
+codex remote-control pair --help
+codex remote-control pair
+```
+
+Run pairing interactively after the daemon starts. Keep the short-lived code private. The installed CLI has a
+manual pairing command, and pairing requires a corresponding entry point in your ChatGPT mobile client.
+[Codex managed daemon documentation](https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md)
+
+Both modules use the existing account and outbound provider connections. Lingering defaults to on and starts the
+account's entire systemd user manager at boot. Check it with `loginctl show-user "$USER" -p Linger`. On rebuild,
+check service status before explicitly restarting a changed unit. A restart can interrupt active sessions.
+
+Use `extraPackages` for tools the service needs. The service PATH includes Nix packages and user and system profiles.
+Use an explicit dev-shell wrapper if a workspace requires one. For boot-time Git and SSH, arrange noninteractive
+credentials or set `SSH_AUTH_SOCK` to a stable socket that exists when the service needs it. Put nonsecret variables
+in `environment` and secrets in user-readable runtime files with restrictive permissions, listed in `environmentFiles`.
+
+Remote sessions have the account's workspace access, subject to each agent's normal permissions and sandbox.
+Protect the mobile account and review the provider's remote-session data handling. Stop the unit to disconnect
+the host and use the provider's account controls to revoke a lost device.
+
 ### [goto.nix](./goto.nix)
 
 a service to run + watch a local executable

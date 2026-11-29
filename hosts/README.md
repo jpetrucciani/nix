@@ -12,6 +12,10 @@ Most entries here are one of three things:
 
 ## In this directory
 
+### [agent-remote.nix](./agent-remote.nix)
+
+Shared account, environment, and systemd settings for the Codex and Claude Remote Control modules.
+
 ### [cy1-nix-01/](./cy1-nix-01/)
 
 This is a NixOS work machine on the BlackEdge network.

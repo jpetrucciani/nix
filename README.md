@@ -65,6 +65,10 @@ Encrypted secret material managed with [agenix](https://github.com/ryantm/agenix
 
 Small examples that show how to consume pieces of this repo directly.
 
+### [tests/](./tests/)
+
+NixOS module evaluation and integration tests.
+
 ## Notable Surfaces
 
 ### [pog](https://pog.gemologic.dev/)

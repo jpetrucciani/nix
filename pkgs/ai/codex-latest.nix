@@ -72,6 +72,7 @@ codex.overrideAttrs (old: {
   };
 
   passthru = (old.passthru or { }) // {
+    nixManagedDaemon = true;
     updateScript = refresh_codex_latest;
   };
 

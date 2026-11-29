@@ -110,6 +110,10 @@
     in
     {
       inherit formatter packages;
+      nixosModules = {
+        codex-remote = import ./hosts/modules/servers/codex-remote.nix;
+        claude-code-remote = import ./hosts/modules/servers/claude-code-remote.nix;
+      };
       apps = forAllSystems (system: {
         jfmt = {
           type = "app";
@@ -213,6 +217,11 @@
 
               printf 'validated %s local ${platform} module options\n' ${toString optionCount} > "$out"
             '';
+          agentRemoteTests = import ./tests/agent-remote.nix {
+            inherit (self.inputs) nixpkgs;
+            inherit pkgs;
+            modules = self.nixosModules;
+          };
         in
         (lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           check-pog-scripts = checkPogScripts;
@@ -233,6 +242,8 @@
           snowball-nvme-rpm = pkgs.snowball.nvme-exporter.tests.rpm;
           snowball-nvme-rpm-portable = pkgs.snowball.nvme-exporter.tests.rpmPortable;
         }) // (lib.optionalAttrs (system == "x86_64-linux") {
+          agent-remote-eval = agentRemoteTests.eval;
+          agent-remote-vm = agentRemoteTests.vm;
           module-options-darwin = checkModuleOptions "darwin" localDarwinModuleDocs;
           module-options-nixos = checkModuleOptions "nixos" localNixosModuleDocs;
         })

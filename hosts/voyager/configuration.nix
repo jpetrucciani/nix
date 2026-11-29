@@ -2,6 +2,7 @@
 let
   hostname = "voyager";
   common = import ../common.nix { inherit config flake machine-name pkgs; };
+  remoteTools = [ pkgs.bubblewrap pkgs.git pkgs.openssh config.nix.package ];
   cuda = pkgs.cudaPackages.cudatoolkit;
   CUDA_PATH = cuda.outPath;
   CUDA_LDPATH = "${
@@ -19,6 +20,8 @@ in
     "${common.home-manager}/nixos"
     "${modulesPath}/profiles/minimal.nix"
     flake.inputs.nixos-wsl.nixosModules.wsl
+    flake.nixosModules.codex-remote
+    flake.nixosModules.claude-code-remote
   ];
 
   boot.tmp.useTmpfs = false;
@@ -92,6 +95,17 @@ in
 
   services = {
     xserver.videoDrivers = [ "nvidia" ];
+    codex-remote = {
+      enable = true;
+      user = "jacobi";
+      extraPackages = remoteTools;
+    };
+    claude-code-remote = {
+      enable = true;
+      user = "jacobi";
+      workingDirectory = "/home/jacobi/dev";
+      extraPackages = remoteTools;
+    };
   } // common.services;
 
   virtualisation.docker = {
