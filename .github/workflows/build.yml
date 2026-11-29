@@ -68,8 +68,8 @@ jobs:
           if [[ "$should_build" != "true" ]]; then
             matrix=$(jq -cn '{
               include: [
-                { os: "ubuntu-24.04", system: "x86_64-linux", shard: 0, total: 1, preflight: false, archive: false, skip: true },
-                { os: "macos-15", system: "aarch64-darwin", shard: 0, total: 1, preflight: false, archive: false, skip: true }
+                { os: "ubuntu-24.04", system: "x86_64-linux", shard: 0, total: 1, shard_label: "1/1", preflight: false, archive: false, skip: true },
+                { os: "macos-15", system: "aarch64-darwin", shard: 0, total: 1, shard_label: "1/1", preflight: false, archive: false, skip: true }
               ]
             }')
           else
@@ -80,6 +80,7 @@ jobs:
                   system: "x86_64-linux",
                   shard: .,
                   total: $l,
+                  shard_label: "\(. + 1)/\($l)",
                   preflight: (. == 0),
                   archive: (. == 0),
                   skip: false
@@ -89,6 +90,7 @@ jobs:
                   system: "aarch64-darwin",
                   shard: .,
                   total: $d,
+                  shard_label: "\(. + 1)/\($d)",
                   preflight: (. == 0),
                   archive: false,
                   skip: false
@@ -103,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: nix (${{ matrix.system }}, ${{ matrix.os }}, ${{ matrix.shard + 1 }}/${{ matrix.total }})
+    name: nix (${{ matrix.system }}, ${{ matrix.os }}, ${{ matrix.shard_label }})
     runs-on: ${{ matrix.os }}
     steps:
       - if: ${{ matrix.skip == true }}
