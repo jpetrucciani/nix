@@ -605,21 +605,16 @@ let
 
         temp_resp=${tmp.yaml}
         temp_json=${tmp.json}
-        count="$((effective_last * 2))"
 
         ${final.curl}/bin/curl -L -s "$index_url" >"$temp_resp"
         debug "pulled chart data to $temp_resp"
 
-        if [ -n "$filter_out" ]; then
-          <"$temp_resp" CHART_NAME="$chart_name" ${yq} '.[][strenv(CHART_NAME)][] | [{"version": .version, "date": .created}]' |
-            ${final.gnused}/bin/sed -E -e "/$filter_out/,+1d" |
-            ${final.coreutils}/bin/head -n "$count" |
-            ${yq} -o=json >"$temp_json"
-        else
-          <"$temp_resp" CHART_NAME="$chart_name" ${yq} '.[][strenv(CHART_NAME)][] | [{"version": .version, "date": .created}]' |
-            ${final.coreutils}/bin/head -n "$count" |
-            ${yq} -o=json >"$temp_json"
-        fi
+        # shellcheck disable=SC2016
+        <"$temp_resp" CHART_NAME="$chart_name" ${yq} -o=json '[.[][strenv(CHART_NAME)][] | {"version": .version, "date": .created}]' |
+          ${jq} --arg filter "$filter_out" --argjson last "$effective_last" '
+            (if $filter != "" then map(select(((.version // "") | tostring | test($filter)) | not)) else . end)
+            | .[:$last]
+          ' >"$temp_json"
         debug "parsed json into $temp_json"
 
         echo "version,date,sha256" >>"$temp_csv"
@@ -706,7 +701,7 @@ let
   chart_scan_attrs = prev.lib.mapAttrs'
     (name: _: prev.lib.nameValuePair "chart_scan_${name}"
       (final.writeShellScriptBin "chart_scan_${name}" ''
-        exec ${getExe chart_scan} ${escapeShellArg name} "$@"
+        exec ${getExe chart_scan} --chart ${escapeShellArg name} "$@"
       ''))
     chart_specs;
 in
