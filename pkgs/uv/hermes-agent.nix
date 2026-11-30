@@ -13,13 +13,13 @@
 }:
 let
   name = "hermes-agent";
-  version = "0.22.0";
+  version = "0.23.5";
 
   src = uv-nix.fetchGitHubWorkspace {
     owner = "NousResearch";
     repo = name;
     rev = "refs/tags/v${version}";
-    hash = "0hmggxfwi7yin7jmq7mv0fym7vbs6m5gw671n8j8rzjxs9jmh20g";
+    hash = "sha256-m+OPOynOphNSD8keZwUpqCQzkQEJYKDMbP1sWgY0NuI=";
   };
 
   uvEnv = uv-nix.mkEnv {
@@ -68,7 +68,7 @@ let
 
   installStamp = builtins.toJSON {
     schemaVersion = 2;
-    commit = "e06df9c2eae6901f4c88f464e0ae6e753c0428b8";
+    commit = "a428f5344f777ccafe389c79d5b09384abef1437";
     baseVersion = version;
     displayVersion = version;
     distance = 0;
@@ -82,7 +82,7 @@ let
   };
 
   site = python314.sitePackages;
-  opusLibPath = "${lib.getLib libopus}/lib/libopus${stdenv.hostPlatform.extensions.sharedLibrary}.0";
+  opusLibPath = "${lib.getLib libopus}/lib/libopus${stdenv.hostPlatform.extensions.sharedLibrary}";
 
   runtimePath = lib.makeBinPath [
     ffmpeg
@@ -141,12 +141,11 @@ stdenv.mkDerivation {
       fi
     done
 
-    chmod u+w $out/${site}/tools/terminal_tool.py
-    chmod u+w "$out/${site}/plugins/platforms/discord/adapter.py"
-    substituteInPlace "$out/${site}/plugins/platforms/discord/adapter.py" \
+    chmod u+w "$out/${site}/plugins/platforms/discord/adapter_opus.py"
+    substituteInPlace "$out/${site}/plugins/platforms/discord/adapter_opus.py" \
       --replace-fail \
-      '    opus_path = ctypes.util.find_library("opus")' \
-      '    opus_path = os.environ.get("HERMES_OPUS_LIBRARY") or ctypes.util.find_library("opus")'
+      '        opus_path = ctypes.util.find_library("opus")' \
+      '        opus_path = os.environ.get("HERMES_OPUS_LIBRARY") or ctypes.util.find_library("opus")'
     printf '%s\n' ${lib.escapeShellArg installStamp} > "$out/${site}/install-stamp.json"
     cp ${uvEnv}/bin/hermes $out/bin/hermes
     cp ${uvEnv}/bin/hermes-agent $out/bin/hermes-agent
