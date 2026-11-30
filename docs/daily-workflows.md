@@ -78,13 +78,13 @@ nix run .#overlay-diff -- --json
 For one overridden derivation, compare its derivation closure with the pinned upstream derivation:
 
 ```bash
-nix run .#ndiff -- bkt
+nix run .#ndiff -- concurrently
 ```
 
 Build only named attributes from that manifest:
 
 ```bash
-nix run .#overlay-check -- bkt concurrently caddy
+nix run .#overlay-check -- concurrently obscura caddy
 ```
 
 Use `--dry-run` to inspect the build plan. `--all` builds every supported, non-broken package discovered under
@@ -115,6 +115,7 @@ Because CI evaluates the flake with `--no-build`, build relevant checks under `c
 modules, `pog` scripts, or `snowball` bundles:
 
 ```bash
+nix build .#checks.x86_64-linux.check-nixup
 nix build .#checks.x86_64-linux.check-pog-scripts
 nix build .#checks.x86_64-linux.module-options-nixos
 nix build .#checks.x86_64-linux.module-options-darwin

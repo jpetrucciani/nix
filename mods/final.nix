@@ -41,26 +41,9 @@ let
     pkgs = prev;
     inherit (final) writeShellScriptBin;
   };
-
-  stable-diffusion-cpp-latest =
-    let
-      version = "master-585-44cca3d";
-      hash = "sha256-ExriJzuVfU+ubLaj9sJK/yrW/3RWAjZ0RK4kgmsDY9g=";
-    in
-    prev.stable-diffusion-cpp.overrideAttrs (old: {
-      inherit version;
-      src = final.fetchFromGitHub {
-        inherit hash;
-        owner = "leejet";
-        repo = "stable-diffusion.cpp";
-        rev = version;
-        fetchSubmodules = true;
-      };
-    });
-
 in
 {
-  inherit stable-diffusion-cpp-latest vale-ci;
+  inherit vale-ci;
   foundry = import ./foundry.nix { pkgs = final; };
   __j_eval_packages = evaluated_packages;
   __j_packages = checked_packages;
@@ -85,7 +68,7 @@ in
   llama-cpp-cuda-latest = final.llama-cpp-latest.override { cudaSupport = true; };
   whisper-cpp-cuda = prev.whisper-cpp.override { cudaSupport = true; };
   whisper-cpp-cuda-latest = final.whisper-cpp-latest.override { cudaSupport = true; };
-  stable-diffusion-cpp-cuda-latest = stable-diffusion-cpp-latest.override { cudaSupport = true; };
+  stable-diffusion-cpp-cuda = prev.stable-diffusion-cpp.override { cudaSupport = true; };
   koboldcpp-cuda = prev.koboldcpp.override { cublasSupport = true; };
 
   getpwuid_hack = final.stdenv.mkDerivation rec {
@@ -142,8 +125,6 @@ in
     '';
   };
 
-  colmena-latest = final.colmena;
-
   inherit (final.python314Packages) ty;
 
   time =
@@ -158,61 +139,4 @@ in
   htop-noaffinity = prev.htop.overrideAttrs (old: {
     configureFlags = (final.lib.lists.remove "--enable-affinity" (old.configureFlags or [ ])) ++ [ "--disable-affinity" ];
   });
-
-  bomber-go =
-    let
-      version = "0.5.1";
-      hash = "sha256-D3xs8lVhrRKVVQYzHN7CQNw5NTC+AxgsWvJxnV0lwGY=";
-      vendorHash = "sha256-mhGnuNuvMvX4WsqnS7QkWcrPfWEyaQsSKDUOpg9YrO8=";
-      skipTests =
-        let
-          tests = [
-            "TestEnrich"
-            "TestScanner_enrichVulnerabilities"
-          ];
-        in
-        final.lib.concatStringsSep "|" tests;
-    in
-    prev.bomber-go.overrideAttrs (_: {
-      passthru.latest = prev.bomber-go.overrideAttrs (old: {
-        inherit version vendorHash;
-        inherit (old) passthru;
-        src = final.fetchFromGitHub {
-          inherit hash;
-          owner = "devops-kung-fu";
-          repo = "bomber";
-          tag = "v${version}";
-        };
-        checkPhase = ''
-          runHook preCheck
-          go test -skip='${skipTests}' ./...
-          runHook postCheck
-        '';
-      });
-    });
-
-  mountpoint-s3-latest =
-    let
-      version = "1.22.3";
-      src = final.fetchFromGitHub {
-        owner = "awslabs";
-        repo = "mountpoint-s3";
-        tag = "v${version}";
-        hash = "sha256-22tx8ozXkzBNAflDPc7cdfUh9TWD6aB/Fe/z/dPZ694=";
-        fetchSubmodules = true;
-      };
-    in
-    prev.mountpoint-s3.overrideAttrs (old: {
-      inherit version src;
-      cargoDeps = final.rustPlatform.fetchCargoVendor {
-        inherit src;
-        name = "${old.pname}-${version}";
-        hash = "sha256-SSSXqgJ3OERCVw81iXqXRRpVXgdwhlefHhI/qvQyl4g=";
-      };
-      checkFlags = (old.checkFlags or [ ]) ++ [
-        "--skip=mountpoint-s3-client/src/lib.rs - (line 31)"
-        "--skip=test_lookup_throttled_mock::both_list_and_head"
-        "--skip=test_read_unhandled_error_mock"
-      ];
-    });
 }

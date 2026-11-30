@@ -8,15 +8,12 @@ in
     extra-trusted-public-keys = lib.mkAfter [ constants.subs.nix-community.key ];
   };
 
-  boot = {
-    kernelModules = [ "nvidia" ];
-    kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
-  };
+  boot.kernelModules = [ "nvidia" ];
 
   environment.systemPackages = with pkgs; [
     cudaPackages.cudatoolkit
     nvidia-docker
-    nvtopPackages.nvidia
+    nvtop
   ];
 
   programs.nix-ld.enable = lib.mkDefault true;
@@ -28,7 +25,7 @@ in
   hardware = {
     nvidia = {
       open = false;
-      package = config.boot.kernelPackages.nvidiaPackages.stable;
+      package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.stable;
       modesetting.enable = true;
       nvidiaPersistenced = true;
     };

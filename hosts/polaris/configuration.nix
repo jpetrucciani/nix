@@ -10,6 +10,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ../modules/conf/nvidia-cuda.nix
     ../modules/conf/nvidia-smi-workaround.nix
     ../modules/servers/hermes-agent.nix
     ../modules/servers/hyperinkling.nix
@@ -19,9 +20,7 @@ in
     common-pc-ssd
   ]);
 
-  inherit (common) zramSwap swapDevices;
-
-  nix = common.nix-cuda;
+  inherit (common) nix zramSwap swapDevices;
 
   boot = {
     loader = {
@@ -63,12 +62,6 @@ in
     };
   };
 
-  environment.systemPackages = with pkgs; [
-    cudaPackages.cudatoolkit
-    nvidia-docker
-    nvtopPackages.nvidia
-  ];
-
   networking = {
     hostId = "9ff007b2"; # copied from first 8 chars of /etc/machine-id - https://discourse.nixos.org/t/how-to-set-the-hostid-when-migrating-to-flakes/25607
     useDHCP = true;
@@ -88,7 +81,6 @@ in
   };
 
   services = {
-    xserver.videoDrivers = [ "nvidia" ];
     # strata = {
     #   enable = true;
     #   user = "jacobi";
@@ -163,21 +155,6 @@ in
   };
 
   system.stateVersion = "24.05";
-  programs.nix-ld.enable = true;
-
-  virtualisation.docker.enable = true;
-  hardware = {
-    nvidia = {
-      open = false;
-      modesetting.enable = true;
-      nvidiaPersistenced = true;
-    };
-    nvidia-container-toolkit.enable = true;
-    graphics = {
-      enable = true;
-      enable32Bit = true;
-    };
-  };
   security.pam.loginLimits = [
     { domain = "*"; item = "nofile"; type = "-"; value = "131072"; }
     { domain = "*"; item = "memlock"; type = "-"; value = "419430400"; }

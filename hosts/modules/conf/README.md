@@ -32,3 +32,7 @@ Selects the stable NVIDIA driver with the `nvidia-smi` ELF mapping workaround us
 ### [ssh-remote-bind.nix](./ssh-remote-bind.nix)
 
 Provides a persistent reverse-ssh systemd service via `services.ssh-remote-bind.*` options.
+
+### [wsl-nvidia.nix](./wsl-nvidia.nix)
+
+Shared WSL2, CUDA environment, Docker CDI, and NFS defaults enabled via `conf.wsl-nvidia.enable` for GPU-backed WSL hosts (`voyager`, `milkyway`).

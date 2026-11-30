@@ -56,14 +56,15 @@ Scoped guidelines for subdirectories with specialized conventions:
 
 ## Testing Guidelines
 
-- The flake `checks` output is the test suite: `check-pog-scripts` (shellcheck over pog scripts),
+- The flake `checks` output is the test suite: `check-nixup` (`nixup` template generation, parse validation, and
+  template package attribute checks), `check-pog-scripts` (shellcheck over pog scripts),
   `module-options-nixos`/`module-options-darwin` (module option evaluation), `agent-remote-eval`/`agent-remote-vm`
   (exported remote agent module tests in `tests/agent-remote.nix`), and the 16 `snowball-*` packaging tests (`api`,
   `api-uv`, `earlyoom`, `nvme-exporter`). Build the checks relevant to your change, plus a targeted `nix build` of the
   affected host or module.
-- CI runs `.github/workflows/check.yml` (`nix flake check --no-build`, fast flake checks `check-pog-scripts`,
-  `module-options-nixos`, `module-options-darwin`, and `agent-remote-eval`, `jfmt --ci`, `bun run docs:build`,
-  `check-doc-links`, `check-readme-index`, `check-vale`), `.github/workflows/build.yml` (evaluates
+- CI runs `.github/workflows/check.yml` (`nix flake check --no-build`, fast flake checks `check-nixup`,
+  `check-pog-scripts`, `module-options-nixos`, `module-options-darwin`, and `agent-remote-eval`, `jfmt --ci`,
+  `bun run docs:build`, `check-doc-links`, `check-readme-index`, `check-vale`), `.github/workflows/build.yml` (evaluates
   `lib.customPackageDrvPaths.<system>` and builds sharded `__j_custom_targets` on `x86_64-linux` and `aarch64-darwin`),
   and `.github/workflows/host_check.yml` (weekly / manual NixOS host closure build and cache warm). Heavy `snowball-*`
   and `agent-remote-vm` checks remain local.

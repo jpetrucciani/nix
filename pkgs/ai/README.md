@@ -33,10 +33,6 @@ Latest packaged Codex release with its matching Rusty V8 archive and generated b
 
 Makes the Codex daemon use the Nix-packaged binary and disables its automatic updater.
 
-### [deepseek-harness.nix](./deepseek-harness.nix)
-
-[`deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) is an open-source agent harness developed by DeepSeek AI
-
 ### [genai-toolbox.nix](./genai-toolbox.nix)
 
 [`genai-toolbox`](https://github.com/googleapis/genai-toolbox) is an open source MCP server for databases, designed and built with enterprise-quality and production-grade usage in mind

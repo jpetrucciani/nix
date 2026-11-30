@@ -129,7 +129,7 @@ rec {
           fi
           elixir=""
           if [ "$with_elixir" = "1" ]; then
-            elixir="elixir = [elixir${"\n"}(with beamPackages; [${"\n"}hex])(ifIsLinux [inotify-tools]) (ifIsDarwin [ terminal-notifier ])];"
+            elixir="elixir = [(with beamPackages; [${"\n"}elixir hex])(ifIsLinux [inotify-tools]) (ifIsDarwin [ terminal-notifier ])];"
             toplevel="inherit (pkgs.hax) ifIsLinux ifIsDarwin;${"\n"}$toplevel"
           fi
           golang=""
@@ -160,7 +160,7 @@ rec {
           fi
           ocaml=""
           if [ "$with_ocaml" = "1" ]; then
-            ocaml="ocaml = [bintools${"\n"}clang] ++ (with ocamlPackages; [dream${"\n"}dune_3 findlib ocaml ocaml-lsp ocamlformat]);"
+            ocaml="ocaml = [bintools${"\n"}clang] ++ (with ocamlPackages; [dune_3${"\n"}findlib ocaml ocaml-lsp ocamlformat]);"
           fi
           py=""
           if [ "$with_python" = "1" ]; then

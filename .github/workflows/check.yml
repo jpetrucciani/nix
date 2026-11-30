@@ -19,6 +19,7 @@ jobs:
       - name: Run fast flake checks
         run: >-
           nix build --no-link --no-write-lock-file --print-build-logs
+          .#checks.x86_64-linux.check-nixup
           .#checks.x86_64-linux.check-pog-scripts
           .#checks.x86_64-linux.module-options-nixos
           .#checks.x86_64-linux.module-options-darwin

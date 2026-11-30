@@ -77,7 +77,6 @@ const packagePurposeOverrides = {
   'pkgs/cli/mica.nix': 'Builds the `mica` terminal UI for managing Nix environments.',
   'pkgs/cli/slack-notifier.nix': 'Builds a CLI that posts messages and attachments to Slack incoming webhooks.',
   'pkgs/cli/zertbot.nix': 'Bundles Certbot with common DNS authenticator plugins.',
-  'pkgs/cloud/fake-gcs-server.nix': 'Builds a local Google Cloud Storage emulator service.',
   'pkgs/cloud/gcsproxy.nix': 'Builds a reverse proxy for Google Cloud Storage.',
   'pkgs/mcp/loki-mcp.nix': 'Builds an MCP server for Loki queries and log workflows.',
   'pkgs/mcp/ntfy-mcp.nix': 'Builds an MCP server for `ntfy` notifications.',

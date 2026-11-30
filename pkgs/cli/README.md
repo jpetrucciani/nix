@@ -32,7 +32,6 @@ For the complete list, browse [`pkgs/cli`](./).
 - [e2b-cli/](./e2b-cli/): command line interface for E2B sandbox workflows, using a versioned npm lock hosted on
   `static.g7c.us`. Run `nix run .#e2b-cli.updateScript` to generate and publish the next lock, update the package,
   build it, and verify the CLI.
-- [gitlab-ci-verify.nix](./gitlab-ci-verify.nix): validate and lint GitLab CI files.
 
 ### Data and Visualization
 

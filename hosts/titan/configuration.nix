@@ -14,6 +14,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ../modules/conf/nvidia-cuda.nix
     ../modules/conf/nvidia-smi-workaround.nix
     ../modules/servers/ace-step.nix
     ../modules/servers/bezel-tumbler.nix
@@ -27,7 +28,7 @@ in
     common-pc-ssd
   ]);
 
-  inherit (common) zramSwap swapDevices;
+  inherit (common) nix zramSwap swapDevices;
 
   age = {
     identityPaths = [ "/home/jacobi/.ssh/id_ed25519" ];
@@ -41,8 +42,6 @@ in
 
   warnings = pkgs.lib.optional (!bellaReady) "tumbler bella is off until secrets/bella/{${pkgs.lib.concatStringsSep "," bellaSecrets}}.age exist.";
 
-  nix = common.nix-cuda;
-
   boot = {
     loader = {
       systemd-boot = {
@@ -54,12 +53,6 @@ in
     kernel.sysctl = { } // common.sysctl_opts;
     tmp.useTmpfs = true;
   };
-
-  environment.systemPackages = with pkgs; [
-    cudaPackages.cudatoolkit
-    nvidia-docker
-    nvtopPackages.nvidia
-  ];
 
   networking = {
     hostId = "1e35326f"; # copied from first 8 chars of /etc/machine-id - https://discourse.nixos.org/t/how-to-set-the-hostid-when-migrating-to-flakes/25607
@@ -80,7 +73,6 @@ in
   };
 
   services = {
-    xserver.videoDrivers = [ "nvidia" ];
     # Qwen3-Embedding-4B for semantic search (bezel, via litellm as `qwen3-embedding-4b`).
     # Tailnet only, sharing GPU 1 with H2O-Lightning. The GGUF downloads into
     # /var/cache/llama-cpp on first start. Inputs are short (bezel sends at most 2000
@@ -285,14 +277,12 @@ in
   };
 
   system.stateVersion = "23.11";
-  programs.nix-ld.enable = true;
 
   virtualisation =
     let
       enable_kokoro = false;
     in
     {
-      docker.enable = true;
       oci-containers.containers =
         let
           kokoro_version = "v0.1.0";
@@ -321,16 +311,4 @@ in
           };
         };
     };
-  hardware = {
-    nvidia = {
-      open = false;
-      modesetting.enable = true;
-      nvidiaPersistenced = true;
-    };
-    nvidia-container-toolkit.enable = true;
-    graphics = {
-      enable = true;
-      enable32Bit = true;
-    };
-  };
 }

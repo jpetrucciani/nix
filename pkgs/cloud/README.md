@@ -10,10 +10,6 @@ Tools for S3-compatible storage, Google Cloud Storage, GKE authentication, and T
 
 [coscli](https://github.com/tencentyun/coscli) is a tencent cloud command line tool
 
-### [fake-gcs-server.nix](./fake-gcs-server.nix)
-
-[fake-gcs-server](https://github.com/fsouza/fake-gcs-server) is a google cloud storage emulator
-
 ### [gcsproxy.nix](./gcsproxy.nix)
 
 [gcsproxy](https://github.com/daichirata/gcsproxy/) is a reverse proxy for google cloud storage

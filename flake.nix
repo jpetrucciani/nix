@@ -231,6 +231,94 @@
 
               printf 'validated %s pog scripts\n' "$checked" > "$out"
             '';
+          nixupTemplateDrvPaths = map (pkg: pkg.drvPath) ([
+            pkgs.bintools
+            pkgs.bun
+            pkgs.cargo-zigbuild
+            pkgs.clang
+            pkgs.crystal
+            pkgs.dotnet-runtime_9
+            pkgs.dotnet-sdk_9
+            pkgs.dotnetPackages.Nuget
+            pkgs.go
+            pkgs.go-tools
+            pkgs.gopls
+            pkgs.gradle
+            pkgs.jfmt
+            pkgs.netcoredbg
+            pkgs.nim
+            pkgs.nimble
+            pkgs.nixup
+            pkgs.nodejs_22
+            pkgs.openssl
+            pkgs.pkg-config
+            pkgs.postgresql_16
+            pkgs.python313
+            pkgs.python314
+            pkgs.ruff
+            pkgs.shards
+            pkgs.terraform
+            pkgs.terraform-ls
+            pkgs.terrascan
+            pkgs.uv
+            pkgs.vlang
+            pkgs.zlib
+            pkgs.zulu
+            pkgs.beamPackages.elixir
+            pkgs.beamPackages.hex
+            pkgs.ocamlPackages.dune_3
+            pkgs.ocamlPackages.findlib
+            pkgs.ocamlPackages.ocaml
+            pkgs.ocamlPackages.ocaml-lsp
+            pkgs.ocamlPackages.ocamlformat
+          ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+            pkgs.inotify-tools
+            pkgs.cudaPackages.cudatoolkit
+          ] ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+            pkgs.terminal-notifier
+          ]);
+          checkNixup =
+            let
+              attrCount = builtins.deepSeq nixupTemplateDrvPaths (builtins.length nixupTemplateDrvPaths);
+            in
+            pkgs.runCommand "check-nixup"
+              {
+                nativeBuildInputs = [ pkgs._nix pkgs.nixup ];
+              }
+              ''
+                set -euo pipefail
+                export HOME="$TMPDIR/home"
+                export NIX_STATE_DIR="$TMPDIR/nix-state"
+                src_dir="$TMPDIR/src"
+                mkdir -p "$HOME" "$NIX_STATE_DIR" "$src_dir"
+
+                run_case() {
+                  local case_name="$1"
+                  shift
+                  local work_dir="$TMPDIR/case-$case_name"
+                  mkdir -p "$work_dir"
+                  (
+                    cd "$work_dir"
+                    nixup --srcpath "$src_dir" "$@" > default.nix
+                    nix-instantiate --parse default.nix >/dev/null
+                    test -s .gitignore
+                  )
+                }
+
+                run_case default
+                run_case web-and-data --with_bun --with_node --with_golang --with_python --with_uv --with_terraform --with_db_pg --with_db_redis
+                test -s "$TMPDIR/case-web-and-data/pyproject.toml"
+                run_case systems --with_crystal --with_dotnet --with_elixir --with_java --with_nim --with_ocaml --with_vlang --with_nvidia
+
+                for removed_flag in --with_ruby --with_php; do
+                  if nixup --srcpath "$src_dir" "$removed_flag" >/dev/null 2>&1; then
+                    echo "expected removed flag $removed_flag to fail" >&2
+                    exit 1
+                  fi
+                done
+
+                printf 'validated nixup templates and %s template package attributes\n' ${toString attrCount} > "$out"
+              '';
           localNixosModulePaths = lib.filter
             (path:
               let
@@ -282,6 +370,7 @@
           };
         in
         (lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          check-nixup = checkNixup;
           check-pog-scripts = checkPogScripts;
           snowball-api-manifest = pkgs.snowball.api.tests.manifest;
           snowball-api-script = pkgs.snowball.api.tests.script;
