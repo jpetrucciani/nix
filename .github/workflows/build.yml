@@ -28,7 +28,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
+      should_build: ${{ steps.plan.outputs.should_build }}
+      linux_matrix: ${{ steps.plan.outputs.linux_matrix }}
+      darwin_matrix: ${{ steps.plan.outputs.darwin_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -65,140 +67,141 @@ jobs:
             fi
           done
 
-          if [[ "$should_build" != "true" ]]; then
-            matrix=$(jq -cn '{
-              include: [
-                { os: "ubuntu-24.04", system: "x86_64-linux", shard: 0, total: 1, shard_label: "1/1", preflight: false, archive: false, skip: true },
-                { os: "macos-15", system: "aarch64-darwin", shard: 0, total: 1, shard_label: "1/1", preflight: false, archive: false, skip: true }
-              ]
-            }')
-          else
-            matrix=$(jq -cn --argjson l "$linux_shards" --argjson d "$darwin_shards" '{
-              include: (
-                [range(0; $l) | {
-                  os: "ubuntu-24.04",
-                  system: "x86_64-linux",
-                  shard: .,
-                  total: $l,
-                  shard_label: "\(. + 1)/\($l)",
-                  preflight: (. == 0),
-                  archive: (. == 0),
-                  skip: false
-                }] +
-                [range(0; $d) | {
-                  os: "macos-15",
-                  system: "aarch64-darwin",
-                  shard: .,
-                  total: $d,
-                  shard_label: "\(. + 1)/\($d)",
-                  preflight: (. == 0),
-                  archive: false,
-                  skip: false
-                }]
-              )
-            }')
-          fi
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-  build:
+          linux_matrix=$(jq -cn --argjson n "$linux_shards" '{
+            include: [range(0; $n) | {
+              shard: .,
+              total: $n,
+              shard_label: "\(. + 1)/\($n)",
+              preflight: (. == 0),
+              archive: (. == 0)
+            }]
+          }')
+          darwin_matrix=$(jq -cn --argjson n "$darwin_shards" '{
+            include: [range(0; $n) | {
+              shard: .,
+              total: $n,
+              shard_label: "\(. + 1)/\($n)",
+              preflight: (. == 0),
+              archive: false
+            }]
+          }')
+
+          {
+            echo "should_build=$should_build"
+            echo "linux_matrix=$linux_matrix"
+            echo "darwin_matrix=$darwin_matrix"
+          } >> "$GITHUB_OUTPUT"
+
+  build-linux:
     needs: plan
+    if: ${{ needs.plan.outputs.should_build == 'true' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: nix (${{ matrix.system }}, ${{ matrix.os }}, ${{ matrix.shard_label }})
-    runs-on: ${{ matrix.os }}
+      matrix: ${{ fromJSON(needs.plan.outputs.linux_matrix) }}
+    name: nix-shard (x86_64-linux, ubuntu-24.04, ${{ matrix.shard_label }})
+    runs-on: ubuntu-24.04
+    env:
+      SYSTEM: x86_64-linux
+      SHARD: ${{ matrix.shard }}
+      TOTAL: ${{ matrix.total }}
     steps:
-      - if: ${{ matrix.skip == true }}
-        run: echo "Skipping Nix build for docs-only change."
-      - if: ${{ matrix.skip != true }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - if: ${{ matrix.skip != true }}
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
             accept-flake-config = true
             extra-substituters = https://cache.g7c.us https://nix-community.cachix.org
             extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
       - name: Evaluate custom package derivations
-        if: ${{ matrix.skip != true && matrix.preflight == true }}
-        env:
-          SYSTEM: ${{ matrix.system }}
-        run: |
-          attribute="lib.customPackageDrvPaths.$SYSTEM"
-          if [[ $SYSTEM == x86_64-linux ]] && evaluator=$(bash .github/scripts/tool-cache.sh restore iets); then
-            echo "Using cached iets for the package preflight"
-            if IETS_NIX_FALLBACK=never "$evaluator" eval --json --timings --no-cache "git+file://$PWD#$attribute" >/dev/null; then
-              exit 0
-            fi
-            echo "iets failed, retrying the package preflight with Nix"
-          fi
-          nix eval --json --no-write-lock-file ".#$attribute" >/dev/null
+        if: ${{ matrix.preflight == true }}
+        run: bash .github/scripts/build-shard.sh preflight
       - name: Select shard targets
-        if: ${{ matrix.skip != true }}
-        env:
-          SYSTEM: ${{ matrix.system }}
-          SHARD: ${{ matrix.shard }}
-          TOTAL: ${{ matrix.total }}
-        run: |
-          shard_json=$(nix eval --json --no-write-lock-file --apply "targets:
-            let
-              names = builtins.attrNames targets;
-              indexed = builtins.genList (i: { inherit i; name = builtins.elemAt names i; }) (builtins.length names);
-              mine = builtins.filter (x: (x.i - (x.i / $TOTAL) * $TOTAL) == $SHARD) indexed;
-            in
-            map (x: {
-              inherit (x) name;
-              path = targets.\${x.name}.outPath;
-            }) mine" ".#legacyPackages.$SYSTEM.__j_custom_targets")
-
-          jq -r --arg sys "$SYSTEM" '.[] | ".#legacyPackages.\($sys).__j_custom_targets.\(.name | tojson)"' <<<"$shard_json" > "$RUNNER_TEMP/installables.txt"
-          jq -r '.[].path' <<<"$shard_json" > "$RUNNER_TEMP/out-paths.txt"
-
-          count=$(wc -l < "$RUNNER_TEMP/installables.txt" | tr -d ' ')
-          echo "Shard $((SHARD + 1))/$TOTAL selected $count targets:"
-          jq -r '.[].name' <<<"$shard_json"
+        run: bash .github/scripts/build-shard.sh select
       - name: Build shard targets
-        if: ${{ matrix.skip != true }}
-        run: |
-          installables=()
-          while IFS= read -r line; do
-            [[ -n "$line" ]] && installables+=("$line")
-          done < "$RUNNER_TEMP/installables.txt"
-
-          if (( ${#installables[@]} == 0 )); then
-            echo "No targets assigned to this shard."
-            exit 0
-          fi
-
-          nix --show-trace build --no-link --keep-going -L "${installables[@]}"
+        run: bash .github/scripts/build-shard.sh build
       - name: Cache realized outputs
-        if: ${{ always() && matrix.skip != true && github.event_name != 'pull_request' }}
+        if: ${{ always() && github.event_name != 'pull_request' }}
         env:
           CI_ARCHIVE_FLAKE: ${{ matrix.archive == true && 'true' || 'false' }}
           POG_URI: ${{ secrets.POG_URI }}
           PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}
           S3_CREDS: ${{ secrets.S3_CREDS }}
-          SYSTEM: ${{ matrix.system }}
+        run: bash .github/scripts/build-shard.sh cache
+
+  build-darwin:
+    needs: plan
+    if: ${{ needs.plan.outputs.should_build == 'true' }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.darwin_matrix) }}
+    name: nix-shard (aarch64-darwin, macos-15, ${{ matrix.shard_label }})
+    runs-on: macos-15
+    env:
+      SYSTEM: aarch64-darwin
+      SHARD: ${{ matrix.shard }}
+      TOTAL: ${{ matrix.total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            extra-substituters = https://cache.g7c.us https://nix-community.cachix.org
+            extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+      - name: Evaluate custom package derivations
+        if: ${{ matrix.preflight == true }}
+        run: bash .github/scripts/build-shard.sh preflight
+      - name: Select shard targets
+        run: bash .github/scripts/build-shard.sh select
+      - name: Build shard targets
+        run: bash .github/scripts/build-shard.sh build
+      - name: Cache realized outputs
+        if: ${{ always() && github.event_name != 'pull_request' }}
+        env:
+          CI_ARCHIVE_FLAKE: 'false'
+          POG_URI: ${{ secrets.POG_URI }}
+          PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}
+          S3_CREDS: ${{ secrets.S3_CREDS }}
+        run: bash .github/scripts/build-shard.sh cache
+
+  gate-linux:
+    name: nix (x86_64-linux, ubuntu-24.04)
+    needs: [plan, build-linux]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          SHOULD_BUILD: ${{ needs.plan.outputs.should_build }}
+          BUILD_RESULT: ${{ needs.build-linux.result }}
         run: |
-          if [[ ! -f "$RUNNER_TEMP/out-paths.txt" ]]; then
-            echo "No shard output list generated; skipping cache upload."
-            exit 0
-          fi
-
-          realized=()
-          while IFS= read -r path; do
-            if [[ -n "$path" && -e "$path" ]]; then
-              realized+=("$path")
-            fi
-          done < "$RUNNER_TEMP/out-paths.txt"
-
-          echo "Caching ${#realized[@]} realized output(s)"
-          if (( ${#realized[@]} == 0 )); then
-            exit 0
-          fi
-
-          if [[ "$SYSTEM" == "x86_64-linux" ]]; then
-            bash .github/scripts/tool-cache.sh run ci_cache "${realized[@]}"
+          echo "plan=$PLAN_RESULT should_build=$SHOULD_BUILD build=$BUILD_RESULT"
+          [[ "$PLAN_RESULT" == "success" ]] || exit 1
+          if [[ "$SHOULD_BUILD" != "true" ]]; then
+            [[ "$BUILD_RESULT" == "skipped" || "$BUILD_RESULT" == "success" ]]
           else
-            nix run --no-write-lock-file ".#lib.ciTools.$SYSTEM.ci_cache" -- "${realized[@]}"
+            [[ "$BUILD_RESULT" == "success" ]]
+          fi
+
+  gate-darwin:
+    name: nix (aarch64-darwin, macos-15)
+    needs: [plan, build-darwin]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          SHOULD_BUILD: ${{ needs.plan.outputs.should_build }}
+          BUILD_RESULT: ${{ needs.build-darwin.result }}
+        run: |
+          echo "plan=$PLAN_RESULT should_build=$SHOULD_BUILD build=$BUILD_RESULT"
+          [[ "$PLAN_RESULT" == "success" ]] || exit 1
+          if [[ "$SHOULD_BUILD" != "true" ]]; then
+            [[ "$BUILD_RESULT" == "skipped" || "$BUILD_RESULT" == "success" ]]
+          else
+            [[ "$BUILD_RESULT" == "success" ]]
           fi
