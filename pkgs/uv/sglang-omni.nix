@@ -3,7 +3,7 @@
 , lib
 , uv-nix
 , bash
-, cudatoolkit
+, cudaPackages
 , clang
 , ninja
 , sox
@@ -16,6 +16,7 @@
 , includePin ? false
 }:
 let
+  inherit (cudaPackages) cudatoolkit;
   ldPath = if isWSL then "/usr/lib/wsl/lib" else "/run/opengl-driver/lib";
 in
 uv-nix.buildUvPackage rec {

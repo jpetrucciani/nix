@@ -40,10 +40,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-compat.follows = "flake-compat";
     };
-    pnpm2nix = {
-      url = "github:nzbr/pnpm2nix-nzbr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     pog = {
       url = "github:jpetrucciani/pog";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -162,6 +158,21 @@
           program = "${ciTools.${system}.check_vale}/bin/check-vale";
           meta.description = "Run Vale prose linting over tracked Markdown files.";
         };
+        ndiff = {
+          type = "app";
+          program = "${packageSets.${system}.ndiff}/bin/ndiff";
+          meta.description = "Compare one local overlay derivation with pinned upstream nixpkgs.";
+        };
+        overlay-check = {
+          type = "app";
+          program = "${packageSets.${system}.overlay-check}/bin/overlay-check";
+          meta.description = "Build selected overlay attributes, or every buildable package under pkgs/.";
+        };
+        overlay-diff = {
+          type = "app";
+          program = "${packageSets.${system}.overlay-diff}/bin/overlay-diff";
+          meta.description = "Show top-level attributes declared by local overlays compared with pinned nixpkgs.";
+        };
       });
       legacyPackages = packageSets;
       lib = lib // {
@@ -236,13 +247,22 @@
               { system.stateVersion = "26.05"; }
             ];
           };
+          darwinModuleCatalogue = self.inputs.nix-darwin.lib.darwinSystem {
+            pkgs = packageSets.aarch64-darwin;
+            specialArgs = { flake = self; machine-name = "module-catalogue"; };
+            modules = [
+              ./hosts/global_darwin.nix
+              ./hosts/common_darwin.nix
+              { system.stateVersion = 5; }
+            ] ++ import ./hosts/modules/darwin;
+          };
           isLocalModuleOption = option: builtins.any
             (declaration: lib.hasInfix "/hosts/modules/" (toString declaration))
             option.declarations;
           localNixosModuleDocs = builtins.filter isLocalModuleOption
             (lib.optionAttrSetToDocList nixosModuleCatalogue.options);
           localDarwinModuleDocs = builtins.filter isLocalModuleOption
-            (lib.optionAttrSetToDocList self.darwinConfigurations.pluto.options);
+            (lib.optionAttrSetToDocList darwinModuleCatalogue.options);
           checkModuleOptions = platform: docs:
             let
               optionCount = builtins.deepSeq docs (builtins.length docs);
@@ -297,12 +317,9 @@
                 specialArgs = { flake = self; machine-name = name; };
                 modules = [
                   ./hosts/global.nix
+                  ./hosts/base.nix
                   ./hosts/${name}/configuration.nix
                   self.inputs.agenix.nixosModules.default
-                  {
-                    home-manager.useGlobalPkgs = true;
-                    programs.ssh.setXAuthLocation = lib.mkForce true;
-                  }
                 ];
               };
             })
@@ -319,8 +336,8 @@
               modules = [
                 ./hosts/global_darwin.nix
                 ./hosts/common_darwin.nix
+                ./hosts/base_darwin.nix
                 ./hosts/${name}/configuration.nix
-                { home-manager.useGlobalPkgs = true; }
               ] ++ import ./hosts/modules/darwin;
             };
           })

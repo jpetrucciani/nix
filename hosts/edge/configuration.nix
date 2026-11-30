@@ -1,12 +1,10 @@
 { config, flake, machine-name, pkgs, ... }:
 let
-  hostname = "edge";
   ts_ip = "100.69.215.126";
   common = import ../common.nix { inherit config flake machine-name pkgs; };
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     (common.tailnetSocks { ip = ts_ip; })
     ./hardware-configuration.nix
     ../modules/conf/blackedge.nix
@@ -18,14 +16,7 @@ in
 
   nix = common.nix-be // {
     package = pkgs._nix;
-    nixPath = [
-      "nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos"
-      "nixos-config=/home/jacobi/cfg/hosts/${hostname}/configuration.nix"
-      "/nix/var/nix/profiles/per-user/root/channels"
-    ];
   };
-
-  home-manager.users.jacobi = common.jacobi;
 
   boot = {
     loader = {
@@ -41,10 +32,6 @@ in
   };
 
   environment = {
-    variables = {
-      NIX_HOST = hostname;
-      NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
-    };
     etc = {
       "nixpkgs-path".source = common.pkgs.path;
       "rancher/k3s/kubelet.config".source = pkgs.writeTextFile {
@@ -66,7 +53,6 @@ in
   time.timeZone = common.tz.work;
 
   networking = {
-    hostName = hostname;
     nameservers = [ "10.31.65.200" "1.1.1.1" ];
     search = [ "blackedge.local" ];
     useDHCP = false;
@@ -79,8 +65,6 @@ in
     users = {
       root.hashedPassword = "!";
       jacobi = {
-        inherit (common) extraGroups;
-        isNormalUser = true;
         hashedPasswordFile = "/etc/passwordFile-jacobi";
         openssh.authorizedKeys.keys = with common.pubkeys; [ edgewin hub2 ] ++ usual;
       };
@@ -195,7 +179,7 @@ in
       };
     goto.enable = true;
     rpcbind.enable = true;
-  } // common.services;
+  };
 
   fileSystems."/mnt/win" = {
     device = "//aur-jpetrucciani-01.blackedge.local/c$/mnt";
@@ -210,9 +194,7 @@ in
   virtualisation.docker.enable = true;
   virtualisation.vmware.guest.enable = true;
   system.stateVersion = "23.11";
-  security.sudo = common.security.sudo;
   programs = {
-    command-not-found.enable = false;
     nix-ld = {
       enable = true;
       libraries = with pkgs; [

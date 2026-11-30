@@ -82,10 +82,6 @@ Provides `stinkyJdk`, which adds certificates to a JDK trust store.
 
 Shared formatter settings and wrapper for cfg's `jfmt` package and the CI formatter.
 
-### [js.nix](./js.nix)
-
-Exposes `pnpm2nix` for the current system.
-
 ### [lang.nix](./lang.nix)
 
 This overlay provides new helpers for programming languages (like [vlang](https://vlang.io/) and [nim](https://nim-lang.org)). These helpers provide a default set of packages, and a way to build environments that link these packages into the build environment.

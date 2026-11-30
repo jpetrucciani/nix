@@ -4,10 +4,11 @@ This repo uses GitHub Actions for formatting, docs validation, site deployment, 
 
 ## Main Workflows
 
-- `check.yml`: flake evaluation, `jfmt`, VitePress docs build, docs helper checks, and the pinned, offline Vale wrapper.
+- `check.yml`: flake evaluation, fast flake checks (`check-pog-scripts`, `module-options-nixos`, `module-options-darwin`, `agent-remote-eval`), `jfmt`, VitePress docs build, docs helper checks, and the pinned, offline Vale wrapper.
 - `publish_ci_tools.yml`: publishes signed CI tool closures and manifests when their recipes or pins change on `main`.
 - `docs.yml`: builds and deploys the VitePress docs site to GitHub Pages on pushes to `main`.
 - `build.yml`: evaluates every supported custom package, builds the non-heavy package batch, and pushes it to the cache.
+- `host_check.yml`: weekly and manually dispatched NixOS host closure build and cache warm (defaults to `neptune`).
 - `foundry.yml`: foundry image builds and registry publishing. See [foundry](/tooling/foundry) for what those outputs are.
 - `update.yml`: scheduled flake input updates with PR and automerge automation.
 - `update_pkgs.yml`: metadata-driven package update automation with automerge.

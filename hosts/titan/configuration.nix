@@ -13,7 +13,6 @@ let
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     ./hardware-configuration.nix
     ../modules/conf/nvidia-smi-workaround.nix
     ../modules/servers/ace-step.nix
@@ -42,15 +41,7 @@ in
 
   warnings = pkgs.lib.optional (!bellaReady) "tumbler bella is off until secrets/bella/{${pkgs.lib.concatStringsSep "," bellaSecrets}}.age exist.";
 
-  nix = common.nix-cuda // {
-    nixPath = [
-      "nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos"
-      "nixos-config=/home/jacobi/cfg/hosts/${hostname}/configuration.nix"
-      "/nix/var/nix/profiles/per-user/root/channels"
-    ];
-  };
-
-  home-manager.users.jacobi = common.jacobi;
+  nix = common.nix-cuda;
 
   boot = {
     loader = {
@@ -64,23 +55,14 @@ in
     tmp.useTmpfs = true;
   };
 
-  environment = {
-    variables = {
-      NIX_HOST = hostname;
-      NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
-    };
-    systemPackages = with pkgs; [
-      cudaPackages.cudatoolkit
-      nvidia-docker
-      nvtopPackages.nvidia
-    ];
-  };
-
-  time.timeZone = common.timeZone;
+  environment.systemPackages = with pkgs; [
+    cudaPackages.cudatoolkit
+    nvidia-docker
+    nvtopPackages.nvidia
+  ];
 
   networking = {
     hostId = "1e35326f"; # copied from first 8 chars of /etc/machine-id - https://discourse.nixos.org/t/how-to-set-the-hostid-when-migrating-to-flakes/25607
-    hostName = hostname;
     useDHCP = true;
     interfaces.enp5s0.useDHCP = true;
     firewall.enable = false;
@@ -91,8 +73,6 @@ in
     users = {
       root.hashedPassword = "!";
       jacobi = {
-        inherit (common) extraGroups;
-        isNormalUser = true;
         hashedPasswordFile = "/etc/passwordFile-jacobi";
         openssh.authorizedKeys.keys = with common.pubkeys; usual;
       };
@@ -295,7 +275,7 @@ in
         PAPERLESS_OCR_LANGUAGE = "eng";
       };
     };
-  } // common.services;
+  };
 
   systemd.services.llama-cpp = {
     environment.CUDA_VISIBLE_DEVICES = "1";
@@ -305,11 +285,7 @@ in
   };
 
   system.stateVersion = "23.11";
-  security.sudo = common.security.sudo;
-  programs = {
-    command-not-found.enable = false;
-    nix-ld.enable = true;
-  };
+  programs.nix-ld.enable = true;
 
   virtualisation =
     let

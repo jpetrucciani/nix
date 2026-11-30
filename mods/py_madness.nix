@@ -506,7 +506,7 @@ let
               '';
             };
             exllamav2 = _prev.exllamav2.overrideAttrs (old: {
-              CUDA_HOME = _pkgs.cudatoolkit;
+              CUDA_HOME = _pkgs.cudaPackages.cudatoolkit;
               TORCH_CUDA_ARCH_LIST = "8.0 8.6+PTX";
               buildInputs = (old.buildInputs or [ ]) ++ (with _final; [ setuptools torch ]);
             });

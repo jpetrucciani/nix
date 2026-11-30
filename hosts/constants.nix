@@ -60,12 +60,8 @@ let
     mercury = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKLAJdW+XxljUGrFMXJdc1ULVYOYR+/aeEddl+7mjOCG jacobi@mercury";
     voyager = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIIejYkuLdJ3OslVRfKfr9w+MUfhAvRhoM2agNdxlTn/ jacobi@voyager";
 
-    # android
-    s21 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICLuqazOtTUHVkywIMHWXizCLmSaEl2C8Oyb9t5LmslD jacobi@s21";
-
     # ios
-    ipad = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAQhTANgPfe2Xyw14LjxUyhBmVi/7MJwONf99JvmZrIy jacobi-ipad";
-    iphone15 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHyzxXyPhjpAMWSqsJQs/W3IAI+si6y7PUKxckihPynW jacobi@iphone13";
+    iphone = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDK4ycEAEYj2TjE5yTAmsUseZU2eFrXPYa5LAaA1+qgk jet@iPhone-duo";
 
     # laptops
     pluto = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEgmAVUZdA5QrsCQFYhL0bf+NbXowV9M12PPiwoWRMJK jacobi@pluto";
@@ -96,13 +92,10 @@ let
       titan
     ];
 
-    android = [
-      s21
-    ];
+    android = [ ];
 
     ios = [
-      ipad
-      iphone15
+      iphone
     ];
 
     mobile = android ++ ios;

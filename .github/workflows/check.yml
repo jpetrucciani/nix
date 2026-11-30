@@ -16,6 +16,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - run: nix --show-trace flake check --no-build --no-write-lock-file
+      - name: Run fast flake checks
+        run: >-
+          nix build --no-link --no-write-lock-file --print-build-logs
+          .#checks.x86_64-linux.check-pog-scripts
+          .#checks.x86_64-linux.module-options-nixos
+          .#checks.x86_64-linux.module-options-darwin
+          .#checks.x86_64-linux.agent-remote-eval
   lint-and-docs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

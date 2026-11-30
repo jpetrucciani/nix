@@ -17,7 +17,6 @@ let
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     "${modulesPath}/profiles/minimal.nix"
     flake.inputs.nixos-wsl.nixosModules.wsl
     flake.nixosModules.codex-remote
@@ -34,8 +33,6 @@ in
       nvidia-docker
     ];
     variables = {
-      NIX_HOST = hostname;
-      NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
       _CUDA_PATH = CUDA_PATH;
       _CUDA_LDPATH = CUDA_LDPATH;
       XLA_FLAGS = "--xla_gpu_cuda_data_dir=${CUDA_PATH}";
@@ -44,7 +41,6 @@ in
   # fonts.packages = with pkgs; [
   #   nerdfonts
   # ];
-  home-manager.users.jacobi = common.jacobi;
   wsl = {
     enable = true;
     defaultUser = "jacobi";
@@ -55,10 +51,7 @@ in
     interop.register = true;
   };
 
-  networking = {
-    extraHosts = common.extraHosts.tailnet;
-    hostName = hostname;
-  };
+  networking.extraHosts = common.extraHosts.tailnet;
   nix = common.nix-cuda // {
     package = pkgs._nix;
     nixPath = [
@@ -79,12 +72,9 @@ in
     };
   };
 
-  security.sudo = common.security.sudo;
   system.stateVersion = "26.05";
-  time.timeZone = common.timeZone;
 
   users.users.jacobi = {
-    isNormalUser = true;
     description = "jacobi";
     extraGroups = [ "networkmanager" "wheel" "docker" ];
     openssh.authorizedKeys.keys = with common.pubkeys; [
@@ -106,7 +96,7 @@ in
       workingDirectory = "/home/jacobi/dev";
       extraPackages = remoteTools;
     };
-  } // common.services;
+  };
 
   virtualisation.docker = {
     enable = true;

@@ -11,9 +11,9 @@ Scoped guidelines for subdirectories with specialized conventions:
 - `flake.nix`, `default.nix`, `overlays.nix`, `home.nix`, `scripts.nix`: core entrypoints for the flake, pinned nixpkgs,
   overlays, Home Manager config, and checked repo scripts.
 - `docs/`: VitePress docs source, including curated guides plus gitignored generated reference indexes.
-- `hosts/`: per-machine NixOS and nix-darwin configs; auto-imported bases live in `hosts/global.nix`,
-  `hosts/global_darwin.nix`, and `hosts/common_darwin.nix`, while `hosts/common.nix` is a shared helper attrset imported
-  by hosts.
+- `hosts/`: per-machine NixOS and nix-darwin configs; auto-imported bases live in `hosts/global.nix`, `hosts/base.nix`,
+  `hosts/global_darwin.nix`, `hosts/common_darwin.nix`, and `hosts/base_darwin.nix`, while `hosts/common.nix` is a
+  shared helper attrset imported by hosts.
 - `hosts/modules/`: reusable NixOS/Darwin modules grouped by domain (`conf/`, `darwin/`, `exporters/`, `games/`,
   `servers/`).
 - `mods/`: overlays and helper modules, including `mods/patches/` (path-named package patches), `mods/pkgs/` (manual
@@ -61,10 +61,12 @@ Scoped guidelines for subdirectories with specialized conventions:
   (exported remote agent module tests in `tests/agent-remote.nix`), and the 16 `snowball-*` packaging tests (`api`,
   `api-uv`, `earlyoom`, `nvme-exporter`). Build the checks relevant to your change, plus a targeted `nix build` of the
   affected host or module.
-- CI runs `.github/workflows/check.yml` (`nix flake check --no-build`, `jfmt --ci`, `bun run docs:build`,
-  `check-doc-links`, `check-readme-index`, `check-vale`) and `.github/workflows/build.yml` (evaluates
-  `lib.customPackageDrvPaths.<system>` and builds `.#__j_custom` on `x86_64-linux` and `aarch64-darwin`). Neither
-  workflow builds flake `checks` or host configurations.
+- CI runs `.github/workflows/check.yml` (`nix flake check --no-build`, fast flake checks `check-pog-scripts`,
+  `module-options-nixos`, `module-options-darwin`, and `agent-remote-eval`, `jfmt --ci`, `bun run docs:build`,
+  `check-doc-links`, `check-readme-index`, `check-vale`), `.github/workflows/build.yml` (evaluates
+  `lib.customPackageDrvPaths.<system>` and builds sharded `__j_custom_targets` on `x86_64-linux` and `aarch64-darwin`),
+  and `.github/workflows/host_check.yml` (weekly / manual NixOS host closure build and cache warm). Heavy `snowball-*`
+  and `agent-remote-vm` checks remain local.
 - When adding packages, prefer a local build of that derivation to validate dependencies, and verify
   `nix eval --json --no-write-lock-file .#lib.customPackageDrvPaths.<system>` for `meta.skipBuild = true` packages.
 - When touching docs or READMEs, run `nix run .#check-doc-links`, `nix run .#check-readme-index`,

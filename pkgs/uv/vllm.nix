@@ -3,7 +3,7 @@
 , lib
 , hax
 , uv-nix
-, cudatoolkit
+, cudaPackages
 , clang
 , ninja
 , mkVllmRefresh
@@ -13,6 +13,7 @@
 , includePin ? false
 }@args:
 let
+  inherit (cudaPackages) cudatoolkit;
   ldPath = hax.cudaDriverPath { inherit isWSL; };
   extraDependencies = [
     "flashinfer-python>=0.6.12"

@@ -11,7 +11,6 @@ let
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     (common.tailnetSocks { ip = ts_ip; maxConnections = 200; })
     ./hardware-configuration.nix
     ../modules/conf/blackedge.nix
@@ -36,14 +35,7 @@ in
 
   nix = common.nix-be // {
     package = pkgs._nix;
-    nixPath = [
-      "nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos"
-      "nixos-config=/home/jacobi/cfg/hosts/${hostname}/configuration.nix"
-      "/nix/var/nix/profiles/per-user/root/channels"
-    ];
   };
-
-  home-manager.users.jacobi = common.jacobi;
 
   boot = {
     loader = {
@@ -62,10 +54,6 @@ in
   };
 
   environment = {
-    variables = {
-      NIX_HOST = hostname;
-      NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
-    };
     etc = {
       "nixpkgs-path".source = common.pkgs.path;
     };
@@ -79,7 +67,6 @@ in
   time.timeZone = common.tz.work;
 
   networking = {
-    hostName = hostname;
     nameservers = [ ts_ip ];
     search = [ "blackedge.local" ];
     useDHCP = false;
@@ -92,8 +79,6 @@ in
     users = {
       root.hashedPassword = "!";
       jacobi = {
-        inherit (common) extraGroups;
-        isNormalUser = true;
         hashedPasswordFile = "/etc/passwordFile-jacobi";
         openssh.authorizedKeys.keys = with common.pubkeys; [ edge ] ++ usual;
       };
@@ -252,7 +237,7 @@ in
             };
           in
           (pkgs.lib.mapAttrsToList zone common.hostRecords.tailnet)
-            ++ [
+          ++ [
             {
               name = "x";
               records = [ (record "meme.x" ts_ip) ];
@@ -271,7 +256,7 @@ in
         ];
       };
     };
-  } // common.services;
+  };
 
   fileSystems."/mnt/win" = {
     device = "//aur-jpetrucciani-01.blackedge.local/c$/mnt";
@@ -285,7 +270,6 @@ in
 
   virtualisation.docker.enable = true;
   system.stateVersion = "26.05";
-  security.sudo = common.security.sudo;
   programs = {
     nix-ld = {
       enable = true;
