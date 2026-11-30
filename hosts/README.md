@@ -20,6 +20,14 @@ Scoped guidelines for editing hosts, shared defaults, and modules under `hosts/`
 
 Shared account, environment, and systemd settings for the Codex and Claude Remote Control modules.
 
+### [base.nix](./base.nix)
+
+Shared NixOS host defaults (Home Manager wiring, hostname, timezone, `NIX_HOST`, `nixPath`, sudo, `jacobi` user defaults, and base services) auto-imported by `nixosConfigurations`.
+
+### [base_darwin.nix](./base_darwin.nix)
+
+Shared nix-darwin host defaults (Home Manager wiring, timezone, `NIX_HOST`, `darwinConfig`, `nixPath`, and `jacobi` user defaults) auto-imported by `darwinConfigurations`.
+
 ### [cy1-nix-01/](./cy1-nix-01/)
 
 This is a NixOS work machine on the BlackEdge network.

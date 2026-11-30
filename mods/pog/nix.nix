@@ -61,9 +61,7 @@ rec {
         with_nim = "include a nim with dependencies";
         with_node = "include node";
         with_ocaml = "include an ocaml environment";
-        with_php = "include a php with packages";
         with_python = "include a python with packages";
-        with_ruby = "include ruby";
         with_rust = "include rust";
         with_terraform = "include terraform";
         with_uv = "include python using uv2nix";
@@ -131,7 +129,7 @@ rec {
           fi
           elixir=""
           if [ "$with_elixir" = "1" ]; then
-            elixir="elixir = [elixir${"\n"}(with beamPackages; [${"\n"}hex])(ifIsLinux [inotify-tools]) (ifIsDarwin [ terminal-notifier (with darwin.apple_sdk_12_3.frameworks; [ CoreFoundation CoreServices ])])];"
+            elixir="elixir = [elixir${"\n"}(with beamPackages; [${"\n"}hex])(ifIsLinux [inotify-tools]) (ifIsDarwin [ terminal-notifier ])];"
             toplevel="inherit (pkgs.hax) ifIsLinux ifIsDarwin;${"\n"}$toplevel"
           fi
           golang=""
@@ -155,10 +153,6 @@ rec {
             node="node = [node];"
             gitignore="$gitignore${"\n"}# node${"\n"}${gitignore.node}"
           fi
-          php=""
-          if [ "$with_php" = "1" ]; then
-            php="php = [php83];"
-          fi
           dotnet=""
           if [ "$with_dotnet" = "1" ]; then
             dotnet="dotnet = [clang${"\n"}dotnet-sdk_9 dotnet-runtime_9 dotnetPackages.Nuget netcoredbg zlib];"
@@ -173,10 +167,6 @@ rec {
             py="python = [ruff${"\n"}(python314.withPackages ( p: with p; [${"\n"}black]))];"
             gitignore="$gitignore${"\n"}# python${"\n"}${gitignore.python}"
           fi
-          ruby=""
-          if [ "$with_ruby" = "1" ]; then
-            ruby="ruby = [(ruby_3_2.withPackages ( p: with p; []))${"\n"}sqlite];"
-          fi
           rust=""
           if [ "$with_rust" = "1" ]; then
             rust_overlay_arg=", _rust ? import${"\n"}  $(${final.nix_hash_rust-overlay}/bin/nix_hash_rust-overlay --fetchtarball)"
@@ -187,7 +177,7 @@ rec {
           fi
           terraform=""
           if [ "$with_terraform" = "1" ]; then
-            terraform="terraform = [terraform${"\n"}terraform-ls terrascan tfsec];"
+            terraform="terraform = [terraform${"\n"}terraform-ls terrascan];"
             gitignore="$gitignore${"\n"}# terraform${"\n"}${gitignore.terraform}${"\n"}"
           fi
           uv=""
@@ -208,7 +198,7 @@ rec {
           fi
           if [ "$with_nvidia" = "1" ]; then
             toplevel="deps = with pkgs; [${"\n"}stdenv.cc.cc.lib ] ++ (with cudaPackages; [${"\n"}cudatoolkit]);${"\n"}$toplevel"
-            extra_env="$extra_env LD_LIBRARY_PATH = \"\''${pkgs.hax.nvidiaLdPath}:\''${pkgs.lib.makeLibraryPath deps}\";${"\n"}CUDA_PATH = pkgs.cudatoolkit;"
+            extra_env="$extra_env LD_LIBRARY_PATH = \"\''${pkgs.hax.nvidiaLdPath}:\''${pkgs.lib.makeLibraryPath deps}\";${"\n"}CUDA_PATH = pkgs.cudaPackages.cudatoolkit;"
           fi
           if ${h.var.notEmpty "srcpath"}; then
             if [ ! -d "$srcpath" ]; then
@@ -276,7 +266,7 @@ rec {
                 cli = [
                   jfmt
                   nixup
-                ]; ''${bun} ''${crystal} ''${elixir} ''${golang} ''${nim} ''${node} ''${ocaml} ''${php} ''${dotnet} ''${java} ''${py} ''${ruby} ''${rust} ''${terraform} ''${uv} ''${vlang}
+                ]; ''${bun} ''${crystal} ''${elixir} ''${golang} ''${nim} ''${node} ''${ocaml} ''${dotnet} ''${java} ''${py} ''${rust} ''${terraform} ''${uv} ''${vlang}
                 scripts = pkgs.lib.attrsets.attrValues scripts;
               };
 
@@ -496,9 +486,17 @@ rec {
       { name = "owner"; description = "the owner of the repo"; }
       { name = "repo"; description = "the repo name"; }
     ];
-    description = "";
+    description = "update a flake attribute to the latest GitHub release tag";
+    strict = true;
     script = ''
-      latest_tag=$(${final.curl}/bin/curl "https://api.github.com/repos/$owner/$repo/releases/latest" | ${final.jq}/bin/jq -r '.tag_name')
+      if [ -z "$owner" ] || [ -z "$repo" ]; then
+        die "both --owner and --repo are required"
+      fi
+      if (( $# == 0 )); then
+        die "no attribute specified"
+      fi
+      release_json=$(${final.curl}/bin/curl --fail --silent --show-error "https://api.github.com/repos/$owner/$repo/releases/latest")
+      latest_tag=$(printf '%s\n' "$release_json" | ${final.jq}/bin/jq -er '.tag_name | select(type == "string" and length > 0)')
       ${final.nix-update}/bin/nix-update --build --flake --version="$latest_tag" "$@"
     '';
   };

@@ -1,0 +1,41 @@
+name: host-check
+on:
+  schedule:
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+    inputs:
+      host:
+        description: 'NixOS host to build and cache'
+        type: choice
+        default: neptune
+        options:
+          - neptune
+          - voyager
+          - cy1-nix-01
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.host || 'neptune' }}
+  cancel-in-progress: true
+
+jobs:
+  build-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HOST: ${{ inputs.host || 'neptune' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
+      - name: Build NixOS host closure
+        run: nix --show-trace build --no-write-lock-file -L ".#nixosConfigurations.$HOST.config.system.build.toplevel"
+      - name: Cache host closure
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          CI_ARCHIVE_FLAKE: 'false'
+          POG_URI: ${{ secrets.POG_URI }}
+          PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}
+          S3_CREDS: ${{ secrets.S3_CREDS }}
+        run: bash .github/scripts/tool-cache.sh run ci_cache ./result

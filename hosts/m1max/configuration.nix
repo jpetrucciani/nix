@@ -1,43 +1,26 @@
 { config, flake, machine-name, pkgs, ... }:
 let
   inherit (import ../constants.nix) subs;
-  hostname = "m1max";
   common = import ../common.nix { inherit config flake machine-name pkgs; };
-  configPath = "/Users/jacobi/cfg/hosts/${hostname}/configuration.nix";
   linuxBuilderPkgs = import flake.inputs.nix-darwin.inputs.nixpkgs {
     localSystem = pkgs.stdenv.hostPlatform;
   };
-  username = "jacobi";
 in
 {
   imports = [
-    "${common.home-manager}/nix-darwin"
     "${common.nix-darwin}/modules/security/pam.nix"
   ];
 
   conf.work.enable = true;
 
-  home-manager.users.jacobi = common.jacobi;
-  documentation.enable = false;
   security.pam.services.sudo_local.touchIdAuth = true;
 
-  time.timeZone = common.timeZone;
-  environment.variables = {
-    NIX_HOST = hostname;
-    NIXDARWIN_CONFIG = configPath;
-  };
-  environment.darwinConfig = configPath;
-
-  users.users.jacobi = {
-    name = username;
-    home = "/Users/${username}";
-    openssh.authorizedKeys.keys = with common.pubkeys; [
-      galaxyboss
-      milkyway
-      voyager
-      pluto
-    ];
-  };
+  users.users.jacobi.openssh.authorizedKeys.keys = with common.pubkeys; [
+    galaxyboss
+    milkyway
+    voyager
+    pluto
+  ];
 
   services =
     let
@@ -99,10 +82,6 @@ in
         };
       };
     };
-    nixPath = [
-      "darwin=${common.nix-darwin}"
-      "darwin-config=${configPath}"
-    ];
     settings = {
       trusted-users = [ "root" "jacobi" ];
     };

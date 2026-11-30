@@ -6,9 +6,6 @@ let
 in
 {
   scripts = {
-    foo = writeBashBinChecked "foo" ''
-      echo bar
-    '';
     check_doc_links = writeBashBinChecked "check-doc-links" ''
       set -euo pipefail
       ${gnuPath}

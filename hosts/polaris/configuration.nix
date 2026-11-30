@@ -1,7 +1,6 @@
 { config, flake, machine-name, pkgs, ... }:
 let
   inherit (flake.inputs) nixos-hardware;
-  hostname = "polaris";
   common = import ../common.nix { inherit config flake machine-name pkgs; };
   # NixOS has no ld.so.cache; stub for tools that shell out to /sbin/ldconfig -p
   ldconfigShim = pkgs.writeShellScript "ldconfig-shim" ''
@@ -10,7 +9,6 @@ let
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     ./hardware-configuration.nix
     ../modules/conf/nvidia-smi-workaround.nix
     ../modules/servers/hermes-agent.nix
@@ -23,15 +21,7 @@ in
 
   inherit (common) zramSwap swapDevices;
 
-  nix = common.nix-cuda // {
-    nixPath = [
-      "nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos"
-      "nixos-config=/home/jacobi/cfg/hosts/${hostname}/configuration.nix"
-      "/nix/var/nix/profiles/per-user/root/channels"
-    ];
-  };
-
-  home-manager.users.jacobi = common.jacobi;
+  nix = common.nix-cuda;
 
   boot = {
     loader = {
@@ -73,23 +63,14 @@ in
     };
   };
 
-  environment = {
-    variables = {
-      NIX_HOST = hostname;
-      NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
-    };
-    systemPackages = with pkgs; [
-      cudaPackages.cudatoolkit
-      nvidia-docker
-      nvtopPackages.nvidia
-    ];
-  };
-
-  time.timeZone = common.timeZone;
+  environment.systemPackages = with pkgs; [
+    cudaPackages.cudatoolkit
+    nvidia-docker
+    nvtopPackages.nvidia
+  ];
 
   networking = {
     hostId = "9ff007b2"; # copied from first 8 chars of /etc/machine-id - https://discourse.nixos.org/t/how-to-set-the-hostid-when-migrating-to-flakes/25607
-    hostName = hostname;
     useDHCP = true;
     interfaces.enp4s0f2.useDHCP = true;
     firewall.enable = false;
@@ -100,8 +81,6 @@ in
     users = {
       root.hashedPassword = "!";
       jacobi = {
-        inherit (common) extraGroups;
-        isNormalUser = true;
         hashedPasswordFile = "/etc/passwordFile-jacobi";
         openssh.authorizedKeys.keys = with common.pubkeys; usual;
       };
@@ -181,14 +160,10 @@ in
       extraFlags = "--disable traefik --tls-san='100.65.145.59'";
     };
     prometheus.exporters = common.templates.prometheus_exporters { };
-  } // common.services;
+  };
 
   system.stateVersion = "24.05";
-  security.sudo = common.security.sudo;
-  programs = {
-    command-not-found.enable = false;
-    nix-ld.enable = true;
-  };
+  programs.nix-ld.enable = true;
 
   virtualisation.docker.enable = true;
   hardware = {

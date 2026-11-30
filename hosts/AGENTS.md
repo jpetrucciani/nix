@@ -3,9 +3,10 @@
 ## Wiring & Shared Files
 
 - Register NixOS and nix-darwin hosts in `hosts/constants.nix` (`machines.nixos` and `machines.darwin`).
-- Every NixOS host automatically imports `hosts/global.nix` and `agenix.nixosModules.default` in `flake.nix`.
-- Every nix-darwin host automatically imports `hosts/global_darwin.nix`, `hosts/common_darwin.nix`, and all modules
-  listed by `hosts/modules/darwin/default.nix`.
+- Every NixOS host automatically imports `hosts/global.nix`, `hosts/base.nix`, and `agenix.nixosModules.default` in
+  `flake.nix`.
+- Every nix-darwin host automatically imports `hosts/global_darwin.nix`, `hosts/common_darwin.nix`,
+  `hosts/base_darwin.nix`, and all modules listed by `hosts/modules/darwin/default.nix`.
 - `hosts/common.nix` is a shared helper attribute set (not a NixOS module) imported manually by both NixOS and
   nix-darwin hosts.
 - `hosts/foundry/` is the OS image profile backing `osImages.*` in `flake.nix`, not a regular host output.

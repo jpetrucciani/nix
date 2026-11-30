@@ -11,7 +11,6 @@ const repoBlobBaseUrl = process.env.DOCS_REPO_BLOB_URL || 'https://github.com/jp
 const repoTreeBaseUrl = process.env.DOCS_REPO_TREE_URL || 'https://github.com/jpetrucciani/nix/tree/main';
 
 const generatedEntryDirs = ['hosts', 'modules', 'packages', 'wrappers', 'scripts', 'workflows'];
-const excludedScripts = new Set(['foo']);
 
 const sections = {
   hosts: {
@@ -663,9 +662,6 @@ function collectScripts() {
 
   for (const match of source.matchAll(pattern)) {
     const attr = match[1];
-    if (excludedScripts.has(attr)) {
-      continue;
-    }
 
     entries.push({
       attr,

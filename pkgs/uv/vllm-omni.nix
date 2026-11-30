@@ -3,7 +3,7 @@
 , lib
 , uv-nix
 , bash
-, cudatoolkit
+, cudaPackages
 , clang
 , fetchurl
 , ninja
@@ -12,6 +12,7 @@
 , isWSL ? false
 }:
 let
+  inherit (cudaPackages) cudatoolkit;
   baseVersion = "0.29.0rc1";
   version = "${baseVersion}-qwen-image-2.1";
   qwenImageRev = "3d6a1c4d9a0a09d8392bda3a54f8dfb890d5fb05";

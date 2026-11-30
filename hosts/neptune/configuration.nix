@@ -1,12 +1,10 @@
 { config, flake, machine-name, pkgs, ... }:
 let
-  hostname = "neptune";
   ts_ip = "100.101.139.41";
   common = import ../common.nix { inherit config flake machine-name pkgs; };
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     (common.tailnetSocks { ip = ts_ip; })
     ./hardware-configuration.nix
     ../modules/servers/poglets.nix
@@ -14,15 +12,7 @@ in
 
   inherit (common) zramSwap;
 
-  nix = common.nix // {
-    nixPath = [
-      "nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos"
-      "nixos-config=/home/jacobi/cfg/hosts/${hostname}/configuration.nix"
-      "/nix/var/nix/profiles/per-user/root/channels"
-    ];
-  };
-
-  home-manager.users.jacobi = common.jacobi;
+  inherit (common) nix;
 
   boot = {
     loader = {
@@ -34,15 +24,7 @@ in
     tmp.useTmpfs = true;
   };
 
-  environment.variables = {
-    NIX_HOST = hostname;
-    NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
-  };
-
-  time.timeZone = common.timeZone;
-
   networking = {
-    hostName = hostname;
     useDHCP = false;
     useNetworkd = true;
     nameservers = [ "1.1.1.1" "8.8.8.8" ];
@@ -69,9 +51,7 @@ in
     users = {
       root.hashedPassword = "!";
       jacobi = {
-        inherit (common) extraGroups;
         linger = true;
-        isNormalUser = true;
         hashedPasswordFile = "/etc/passwordFile-jacobi";
         openssh.authorizedKeys.keys = with common.pubkeys; [
           m1max
@@ -266,7 +246,7 @@ in
         host all all 10.42.0.0/16 md5
       '';
     };
-  } // common.services;
+  };
 
   # https://github.com/NixOS/nixpkgs/issues/103158
   systemd.services.k3s.serviceConfig.KillMode = pkgs.lib.mkForce "control-group";
@@ -304,10 +284,8 @@ in
   virtualisation.docker.enable = true;
 
   system.stateVersion = "23.11";
-  security.sudo = common.security.sudo;
   security.acme = {
     acceptTerms = true;
     defaults.email = common.emails.personal;
   };
-  programs.command-not-found.enable = false;
 }

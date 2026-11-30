@@ -86,7 +86,7 @@ in
   whisper-cpp-cuda = prev.whisper-cpp.override { cudaSupport = true; };
   whisper-cpp-cuda-latest = final.whisper-cpp-latest.override { cudaSupport = true; };
   stable-diffusion-cpp-cuda-latest = stable-diffusion-cpp-latest.override { cudaSupport = true; };
-  koboldcpp-cuda = prev.koboldcpp.override { config.cudaSupport = true; };
+  koboldcpp-cuda = prev.koboldcpp.override { cublasSupport = true; };
 
   getpwuid_hack = final.stdenv.mkDerivation rec {
     name = "pwuid-override";
@@ -190,13 +190,6 @@ in
         '';
       });
     });
-
-  proxysql-2 = (import
-    (fetchTarball {
-      url = "https://github.com/NixOS/nixpkgs/archive/8243a08149705f52dde1b310e07a679c32422695.tar.gz";
-      sha256 = "00gjkaayapgi11k0dgngv51fcbkbahk659vlf4ffgi5qlvc7ni5a";
-    })
-    { inherit (final.stdenv.hostPlatform) system; }).proxysql;
 
   mountpoint-s3-latest =
     let

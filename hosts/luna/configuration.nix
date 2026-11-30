@@ -5,7 +5,6 @@ let
 in
 {
   imports = [
-    "${common.home-manager}/nixos"
     (common.tailnetSocks { ip = common.hostRecords.tailnet.${hostname}; })
     "${common.mms}/nixos/modules/services/games/minecraft-servers"
     ./hardware-configuration.nix
@@ -13,17 +12,7 @@ in
     ../modules/games/stationeers.nix
   ];
 
-  inherit (common) zramSwap;
-
-  nix = common.nix // {
-    nixPath = [
-      "nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos"
-      "nixos-config=/home/jacobi/cfg/hosts/${hostname}/configuration.nix"
-      "/nix/var/nix/profiles/per-user/root/channels"
-    ];
-  };
-
-  home-manager.users.jacobi = common.jacobi;
+  inherit (common) nix zramSwap;
 
   boot = {
     initrd.systemd.network.wait-online.enable = false;
@@ -47,24 +36,12 @@ in
     systemPackages = with pkgs; [
       # rocmPackages.rocm-smi
     ];
-    variables = {
-      NIX_HOST = hostname;
-      NIXOS_CONFIG = "/home/jacobi/cfg/hosts/${hostname}/configuration.nix";
-    };
-  };
-
-  time.timeZone = common.timeZone;
-
-  networking = {
-    hostName = hostname;
-    # networkmanager.enable = true;
   };
 
   i18n.defaultLocale = common.defaultLocale;
   i18n.extraLocaleSettings = common.extraLocaleSettings;
 
   users.users.jacobi = {
-    isNormalUser = true;
     description = "jacobi";
     extraGroups = [ "networkmanager" "wheel" "docker" ];
     openssh.authorizedKeys.keys = with common.pubkeys; [
@@ -115,7 +92,7 @@ in
           jvmMaxAllocation = "8G";
           serverConfig =
             conf.defaults
-              // {
+            // {
               server-port = 25569;
               rcon-port = 25568;
               motd = "jacobi's rlcraft server";
@@ -135,7 +112,7 @@ in
           jvmMaxAllocation = "8G";
           serverConfig =
             conf.defaults
-              // {
+            // {
               server-port = 25570;
               rcon-port = 25571;
               motd = "jacobi's vaulthunter server";
@@ -150,7 +127,7 @@ in
           jvmMaxAllocation = "8G";
           serverConfig =
             conf.defaults
-              // {
+            // {
               server-port = 25572;
               rcon-port = 25573;
               motd = "jacobi's other vaulthunter server";
@@ -271,7 +248,7 @@ in
         };
       };
     prometheus.exporters = common.templates.prometheus_exporters { };
-  } // common.services;
+  };
 
   virtualisation.docker.enable = true;
   virtualisation.oci-containers = {
@@ -286,6 +263,4 @@ in
     };
   };
   system.stateVersion = "23.11";
-  security.sudo = common.security.sudo;
-  programs.command-not-found.enable = false;
 }
