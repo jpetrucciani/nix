@@ -2,16 +2,16 @@
   "artifacts": {
     "aarch64-darwin": {
       "name": "obscura-aarch64-macos.tar.gz",
-      "sha256": "sha256-/H5z8jBY8Y1tW+mD2DskujdNEhZ2d2V6MHqUdsD1p8E="
+      "sha256": "sha256-OZwTWeFkoVgYrz/HtNaDGyrR7ptDFR5g8wiB25awNzY="
     },
     "aarch64-linux": {
       "name": "obscura-aarch64-linux.tar.gz",
-      "sha256": "sha256-TuCu6zj6i7LLAEuhBKvhx58b39AvUWcsaU6CNKWuDlw="
+      "sha256": "sha256-iZLalwUkVx9tQZc7ZvD4aAmNt4B46SaBGOLZA2CKkF8="
     },
     "x86_64-linux": {
       "name": "obscura-x86_64-linux.tar.gz",
-      "sha256": "sha256-EbU9J810PgDhluIWkg5/P3lM83jj8XkrjSXTvquvnK0="
+      "sha256": "sha256-9lGn9Hiv+8OG0rGmS4WDiTt9gXYPsA3nsc51p/jCROw="
     }
   },
-  "version": "0.2.7"
+  "version": "0.2.8"
 }
