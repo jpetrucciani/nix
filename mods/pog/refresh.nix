@@ -261,6 +261,12 @@ rec {
         exit 2
       fi
 
+      build_commit=$(
+        ${final.curl}/bin/curl --fail --silent --show-error \
+          "https://api.github.com/repos/openai/codex/commits/rust-v$version" \
+          | ${final.jq}/bin/jq -er '.sha | select(type == "string" and test("^[0-9a-f]{40}$"))'
+      )
+
       echo "updating codex-latest to $version"
       nix_update_source codex-latest "$version"
 
@@ -323,6 +329,7 @@ rec {
       done
 
       for pattern in \
+        '^[[:space:]]*buildCommit = "' \
         '^[[:space:]]*v8Version = "' \
         '^[[:space:]]*v8ArchiveHashes = {' \
         '^[[:space:]]*v8BindingHashes = {'
@@ -334,6 +341,7 @@ rec {
         fi
       done
 
+      BUILD_COMMIT="$build_commit" \
       V8_VERSION="$v8_version" \
       AARCH64_DARWIN_ARCHIVE_HASH="''${v8_archive_hashes['aarch64-darwin']}" \
       AARCH64_LINUX_ARCHIVE_HASH="''${v8_archive_hashes['aarch64-linux']}" \
@@ -342,6 +350,8 @@ rec {
       AARCH64_LINUX_BINDING_HASH="''${v8_binding_hashes['aarch64-linux']}" \
       X86_64_LINUX_BINDING_HASH="''${v8_binding_hashes['x86_64-linux']}" \
         ${final.perl}/bin/perl -0pe '
+          (s/(buildCommit = ")[^"]+(";)/$1 . $ENV{BUILD_COMMIT} . $2/e) == 1
+            or die "expected one buildCommit assignment\n";
           (s/(v8Version = ")[^"]+(";)/$1 . $ENV{V8_VERSION} . $2/e) == 1
             or die "expected one v8Version assignment\n";
           (s/(v8ArchiveHashes = \{.*?aarch64-darwin = ")[^"]+(";)/$1 . $ENV{AARCH64_DARWIN_ARCHIVE_HASH} . $2/se) == 1
