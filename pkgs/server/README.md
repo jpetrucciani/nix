@@ -10,6 +10,11 @@ This directory contains specific servers
 
 [argus](https://github.com/jpetrucciani/argus) is a customizable http request logger with prometheus metrics
 
+### [clockbound.nix](./clockbound.nix)
+
+Packages the ClockBound time synchronization daemon and its `cbctl` status tool for x86-64 and arm64 Linux.
+[ClockBound source](https://github.com/aws/clock-bound)
+
 ### [epimetheus.nix](./epimetheus.nix)
 
 [epimetheus](https://github.com/jpetrucciani/epimetheus) is a swiss army knife prometheus exporter capable of watching json/csv/yaml files and providing prometheus metrics

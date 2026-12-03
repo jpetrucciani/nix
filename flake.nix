@@ -137,6 +137,7 @@
         agy-remote = import ./hosts/modules/servers/agy-remote.nix;
         codex-remote = import ./hosts/modules/servers/codex-remote.nix;
         claude-code-remote = import ./hosts/modules/servers/claude-code-remote.nix;
+        clockbound = import ./hosts/modules/servers/clockbound.nix;
       };
       apps = forAllSystems (system: {
         jfmt = {

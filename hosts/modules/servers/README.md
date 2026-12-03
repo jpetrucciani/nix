@@ -164,6 +164,17 @@ systemctl --user status claude-code-remote claude-code-remote-example
 journalctl --user -u claude-code-remote -f
 ```
 
+### [clockbound.nix](./clockbound.nix)
+
+Run the ClockBound daemon to synchronize the system clock and make bounded timestamps available to local clients.
+Import `nixosModules.clockbound` or the module file directly, then set `services.clockbound.enable = true;`.
+With plain nixpkgs, set `services.clockbound.package = inputs.cfg.packages.${pkgs.stdenv.hostPlatform.system}.clockbound;`
+using your flake input name.
+
+The module disables the default `systemd-timesyncd`. Disable any explicitly enabled NTP daemon before enabling ClockBound.
+Set `services.clockbound.settings` to provide TOML settings such as extra NTP sources. After activation, use
+`systemctl status clockbound` and `cbctl status` to check the service and clock synchronization.
+
 ### [codex-remote.nix](./codex-remote.nix)
 
 Run one managed Codex app-server for the account. Import `nixosModules.codex-remote` or the module file directly.
