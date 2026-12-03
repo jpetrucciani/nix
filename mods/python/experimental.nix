@@ -6,14 +6,14 @@ in
 rec {
   ty = buildPythonPackage rec {
     pname = "ty";
-    version = "1.0.0";
+    version = "1.1.0";
     pyproject = true;
 
     src = fetchFromGitHub {
       owner = "astral-sh";
       repo = "ty";
       rev = "refs/tags/${version}";
-      hash = "sha256-atpkuHWIxrUARS09PB6QT5YypnKwjWAaaRGjWVWf3rA=";
+      hash = "sha256-gbk9L2bvBK9/XxK3FObkxdYEMnkgEiHpekMAP/m+nkA=";
       fetchSubmodules = true;
     };
 
