@@ -32,6 +32,37 @@ configurable:
 }
 ```
 
+### [agy-remote.nix](./agy-remote.nix)
+
+Run the Antigravity CLI Remote Control daemon directly under systemd as a user service. Import
+`nixosModules.agy-remote` or the module file directly. The module defaults to `pkgs.antigravity-cli`.
+
+```nix
+{ pkgs, ... }:
+{
+  services.agy-remote = {
+    enable = true;
+    user = "alice";
+    extraPackages = with pkgs; [ git openssh nix ];
+  };
+}
+```
+
+The unit executes `agy remote-control serve` with `AGY_CLI_DISABLE_AUTO_UPDATE=1` instead of invoking
+`agy remote-control start`, which writes an unmanaged `~/.config/systemd/user/antigravity-cli-daemon.service` unit.
+Before enabling this module on a host with an existing imperative daemon, stop it with `agy remote-control stop` as the
+service user. Running two daemons simultaneously triggers a WebChannel reconnect loop; the unit checks for active
+`antigravity-cli-daemon.service` and `agy-remote-control.service` units before launching.
+
+Authenticate once as the service user by running `agy`. The daemon reads auth state under `~/.gemini` and persists CLI
+preferences in `~/.gemini/antigravity-cli/settings.json`. To check the machine's label, run `agy remote-control status`
+as the service user. Update `antigravity-cli` through Nix rather than `agy update`.
+
+```sh
+systemctl --user status agy-remote
+journalctl --user -u agy-remote -f
+```
+
 ### [bezel-tumbler.nix](./bezel-tumbler.nix)
 
 Run tumbler workers for a bezel control plane. Each instance is a worker identity in its own rootless Podman container
@@ -172,7 +203,8 @@ Run pairing interactively after the daemon starts. Keep the short-lived code pri
 manual pairing command, and pairing requires a corresponding entry point in your ChatGPT mobile client.
 [Codex managed daemon documentation](https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md)
 
-Both modules use the existing account and outbound provider connections. Lingering defaults to on and starts the
+The remote control modules (`agy-remote`, `claude-code-remote`, and `codex-remote`) use the existing account and
+outbound provider connections. Lingering defaults to on and starts the
 account's entire systemd user manager at boot. Check it with `loginctl show-user "$USER" -p Linger`. On rebuild,
 check service status before explicitly restarting a changed unit. A restart can interrupt active sessions.
 

@@ -15,6 +15,10 @@ let
     modules = builtins.attrValues modules ++ [ base module ];
   }).config;
   enabled = eval {
+    services.agy-remote = {
+      enable = true;
+      user = "developer";
+    };
     services.codex-remote = {
       enable = true;
       user = "developer";
@@ -31,12 +35,19 @@ let
   };
   disabled = eval { };
   failed = cfg: lib.any (check: !check.assertion && lib.hasInfix "remote" check.message) cfg.assertions;
+  invalidAgyUser = user: eval { services.agy-remote = { inherit user; enable = true; }; };
   invalidCodexUser = user: eval { services.codex-remote = { inherit user; enable = true; }; };
   invalidClaude = options: eval { services.claude-code-remote = { enable = true; user = "developer"; } // options; };
   unit = cfg: name: cfg.systemd.user.services.${name};
   vmPkgs = nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
   # These fixtures implement only the service-facing CLI contract.
+  agy = vmPkgs.writeShellScriptBin "agy" ''
+    set -eu
+    trap 'touch stopped; exit 0' TERM
+    printf '%s\n' "$@" "$(id -un)" "$(command -v git)" "$INJECTED" "$AGY_CLI_DISABLE_AUTO_UPDATE" > started
+    while sleep 0.1; do :; done
+  '';
   codex = (vmPkgs.writeShellScriptBin "codex" ''
     set -eu
     pidFile="$CODEX_HOME/test.pid"
@@ -66,13 +77,18 @@ let
 in
 {
   eval =
+    assert !(disabled.systemd.user.services ? agy-remote);
     assert !(disabled.systemd.user.services ? codex-remote);
     assert !(disabled.systemd.user.services ? claude-code-remote);
     assert disabled.users.users.developer.linger != true;
     assert !failed enabled;
     assert enabled.users.users.developer.linger;
+    assert (unit enabled "agy-remote").serviceConfig.WorkingDirectory == account.home;
+    assert (unit enabled "agy-remote").unitConfig.ConditionUser == "developer";
     assert (unit enabled "codex-remote").serviceConfig.WorkingDirectory == account.home;
     assert (unit enabled "claude-code-remote-project").unitConfig.ConditionUser == "developer";
+    assert failed (invalidAgyUser "missing");
+    assert failed (invalidAgyUser "root");
     assert failed (invalidCodexUser "missing");
     assert failed (invalidCodexUser "root");
     assert failed (invalidClaude { });
@@ -105,10 +121,19 @@ in
       imports = builtins.attrValues modules ++ [ base ];
       users.users.other = { isNormalUser = true; uid = 1101; linger = true; };
       systemd.tmpfiles.rules = [
+        "d /home/developer/agy-work 0700 developer users -"
         "d '/home/developer/General Work' 0700 developer users -"
         "d /home/developer/project 0700 developer users -"
         "f /run/agent-remote.env 0400 developer users - INJECTED=from-file"
       ];
+      services.agy-remote = {
+        enable = true;
+        user = "developer";
+        package = agy;
+        workingDirectory = "/home/developer/agy-work";
+        extraPackages = [ vmPkgs.git ];
+        environmentFiles = [ "/run/agent-remote.env" ];
+      };
       services.codex-remote = {
         enable = true;
         user = "developer";
@@ -137,11 +162,33 @@ in
       machine.wait_for_unit("user@1100.service")
       machine.wait_for_unit("user@1101.service")
       machine.succeed("loginctl show-user developer -p Linger --value | grep -x yes")
-      for unit in ["codex-remote", "claude-code-remote", "claude-code-remote-project"]:
+      for unit in ["agy-remote", "codex-remote", "claude-code-remote", "claude-code-remote-project"]:
           machine.wait_until_succeeds(userctl(f"is-active {unit}"))
           machine.succeed(userctl(f"start {unit}", user="other"))
           assert machine.succeed(userctl(f"show {unit} -P ConditionResult", user="other")).strip() == "no"
           machine.fail(userctl(f"is-active {unit}", user="other"))
+
+      machine.wait_until_succeeds("test -s /home/developer/agy-work/started")
+      agy_started = machine.succeed("cat /home/developer/agy-work/started").splitlines()
+      assert agy_started == ["remote-control", "serve", "developer", "${lib.getExe vmPkgs.git}", "from-file", "1"]
+      agy_pid = machine.succeed(userctl("show agy-remote -P MainPID")).strip()
+      machine.succeed(f"kill -KILL {agy_pid}")
+      machine.wait_until_succeeds(
+          userctl("is-active agy-remote") + f' && test "$({userctl("show agy-remote -P MainPID")})" != {agy_pid}'
+      )
+      assert machine.succeed(userctl("show agy-remote -P NRestarts")).strip() == "1"
+      machine.succeed(userctl("stop agy-remote"))
+      machine.succeed("test -f /home/developer/agy-work/stopped")
+      machine.succeed("rm -f /home/developer/agy-work/started /home/developer/agy-work/stopped")
+      machine.succeed("systemd-run --user --machine=developer@.host --unit=antigravity-cli-daemon ${lib.getExe' vmPkgs.coreutils "sleep"} 60")
+      machine.wait_until_succeeds(userctl("is-active antigravity-cli-daemon.service"))
+      machine.succeed(userctl("start agy-remote"))
+      machine.wait_until_succeeds(userctl("show agy-remote -P SubState") + " | grep -x auto-restart")
+      machine.fail("test -e /home/developer/agy-work/started")
+      machine.succeed(userctl("stop agy-remote"))
+      machine.succeed(userctl("stop antigravity-cli-daemon.service"))
+      machine.succeed(userctl("start agy-remote"))
+      machine.wait_until_succeeds(userctl("is-active agy-remote") + " && test -s /home/developer/agy-work/started")
 
       state = "/home/developer/codex-state"
       pid = machine.succeed(userctl("show codex-remote -P MainPID")).strip()

@@ -134,6 +134,7 @@
     {
       inherit formatter packages;
       nixosModules = {
+        agy-remote = import ./hosts/modules/servers/agy-remote.nix;
         codex-remote = import ./hosts/modules/servers/codex-remote.nix;
         claude-code-remote = import ./hosts/modules/servers/claude-code-remote.nix;
       };

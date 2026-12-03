@@ -18,7 +18,7 @@ Scoped guidelines for editing hosts, shared defaults, and modules under `hosts/`
 
 ### [agent-remote.nix](./agent-remote.nix)
 
-Shared account, environment, and systemd settings for the Codex and Claude Remote Control modules.
+Shared account, environment, and systemd settings for the Antigravity, Codex, and Claude Remote Control modules.
 
 ### [base.nix](./base.nix)
 

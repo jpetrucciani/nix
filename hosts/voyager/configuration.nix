@@ -6,6 +6,7 @@ in
   imports = [
     "${modulesPath}/profiles/minimal.nix"
     ../modules/conf/wsl-nvidia.nix
+    flake.nixosModules.agy-remote
     flake.nixosModules.codex-remote
     flake.nixosModules.claude-code-remote
   ];
@@ -21,6 +22,11 @@ in
   ];
 
   services = {
+    agy-remote = {
+      enable = true;
+      user = "jacobi";
+      extraPackages = remoteTools;
+    };
     codex-remote = {
       enable = true;
       user = "jacobi";

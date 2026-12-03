@@ -10,7 +10,7 @@
 - `hosts/common.nix` is a shared helper attribute set (not a NixOS module) imported manually by both NixOS and
   nix-darwin hosts.
 - `hosts/foundry/` is the OS image profile backing `osImages.*` in `flake.nix`, not a regular host output.
-- Top-level `nixosModules` (`codex-remote`, `claude-code-remote`) are exported in `flake.nix` and tested in
+- Top-level `nixosModules` (`agy-remote`, `codex-remote`, `claude-code-remote`) are exported in `flake.nix` and tested in
   `tests/agent-remote.nix`.
 
 ## Validation & Docs
@@ -21,7 +21,7 @@
 - When touching modules under `hosts/modules/`, build the option evaluation checks locally:
   - `nix build .#checks.x86_64-linux.module-options-nixos`
   - `nix build .#checks.x86_64-linux.module-options-darwin`
-- When touching `hosts/agent-remote.nix`, `codex-remote.nix`, or `claude-code-remote.nix`, run:
+- When touching `hosts/agent-remote.nix`, `agy-remote.nix`, `codex-remote.nix`, or `claude-code-remote.nix`, run:
   - `nix build .#checks.x86_64-linux.agent-remote-eval`
   - `nix build .#checks.x86_64-linux.agent-remote-vm`
 - Keep `hosts/README.md`, `hosts/<name>/README.md`, and `hosts/modules/<group>/README.md` indexes under
