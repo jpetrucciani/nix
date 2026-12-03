@@ -477,26 +477,39 @@ in
         "hmac-sha2-256-etm@openssh.com"
         "umac-128-etm@openssh.com"
       ];
-      HostKeyAlgorithms = [
-        "ssh-mldsa44-ed25519"
-        "ssh-mldsa44-ed25519-cert"
-        "ssh-ed25519"
-        "ssh-ed25519-cert-v01@openssh.com"
-        "sk-ssh-ed25519@openssh.com"
-        "sk-ssh-ed25519-cert-v01@openssh.com"
-        "rsa-sha2-512"
-        "rsa-sha2-256"
-      ];
-      PubkeyAcceptedAlgorithms = [
-        "ssh-mldsa44-ed25519"
-        "ssh-mldsa44-ed25519-cert"
-        "ssh-ed25519"
-        "ssh-ed25519-cert-v01@openssh.com"
-        "sk-ssh-ed25519@openssh.com"
-        "sk-ssh-ed25519-cert-v01@openssh.com"
-        "rsa-sha2-512"
-        "rsa-sha2-256"
-      ];
+      HostKeyAlgorithms =
+        if isDarwin then [
+          # Keep ~/.ssh/config valid for Apple's /usr/bin/ssh (<10.6) while retaining ssh-mldsa44-ed25519 in Nix OpenSSH 10.6+.
+          "-ecdsa-*"
+          "sk-ecdsa-*"
+          "webauthn-*"
+          "ssh-rsa*"
+        ] else [
+          "ssh-mldsa44-ed25519"
+          "ssh-mldsa44-ed25519-cert"
+          "ssh-ed25519"
+          "ssh-ed25519-cert-v01@openssh.com"
+          "sk-ssh-ed25519@openssh.com"
+          "sk-ssh-ed25519-cert-v01@openssh.com"
+          "rsa-sha2-512"
+          "rsa-sha2-256"
+        ];
+      PubkeyAcceptedAlgorithms =
+        if isDarwin then [
+          "-ecdsa-*"
+          "sk-ecdsa-*"
+          "webauthn-*"
+          "ssh-rsa*"
+        ] else [
+          "ssh-mldsa44-ed25519"
+          "ssh-mldsa44-ed25519-cert"
+          "ssh-ed25519"
+          "ssh-ed25519-cert-v01@openssh.com"
+          "sk-ssh-ed25519@openssh.com"
+          "sk-ssh-ed25519-cert-v01@openssh.com"
+          "rsa-sha2-512"
+          "rsa-sha2-256"
+        ];
     };
   };
 
