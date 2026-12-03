@@ -104,6 +104,24 @@ in
       settings = {
         PasswordAuthentication = lib.mkForce true;
         X11Forwarding = lib.mkForce false;
+        # Work hosts may still receive connections from older OpenSSH clients (e.g. hub2, AD users).
+        KexAlgorithms = [
+          "mlkem768x25519-sha256"
+          "sntrup761x25519-sha512"
+          "sntrup761x25519-sha512@openssh.com"
+          "curve25519-sha256"
+          "curve25519-sha256@libssh.org"
+        ];
+        PubkeyAcceptedAlgorithms = concatStringsSep "," [
+          "ssh-mldsa44-ed25519"
+          "ssh-mldsa44-ed25519-cert"
+          "ssh-ed25519"
+          "ssh-ed25519-cert-v01@openssh.com"
+          "sk-ssh-ed25519@openssh.com"
+          "sk-ssh-ed25519-cert-v01@openssh.com"
+          "rsa-sha2-512"
+          "rsa-sha2-256"
+        ];
       };
       extraConfig = ''
         AllowGroups wheel ${concatStringsSep " " (map lib.toLower cfg.allowedGroups)}

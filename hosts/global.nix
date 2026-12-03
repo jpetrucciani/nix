@@ -12,6 +12,11 @@
 
   programs.command-not-found.enable = lib.mkDefault false;
 
+  programs.ssh.extraConfig = lib.mkDefault ''
+    KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+    HostKeyAlgorithms ^ssh-mldsa44-ed25519,ssh-mldsa44-ed25519-cert,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com
+  '';
+
   nix.settings = {
     keep-going = lib.mkDefault true;
     extra-experimental-features = lib.mkDefault [ "nix-command" "flakes" ];

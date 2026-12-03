@@ -7,6 +7,7 @@
     jq
     lsof
     ncdu
+    openssh
     ripgrep
   ];
 
