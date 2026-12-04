@@ -95,8 +95,9 @@ let
         nix_update_source() {
           local attribute="$1"
           local version="$2"
+          local source_update_file="''${3:-$update_file}"
           ${final.nix-update}/bin/nix-update \
-            --file "$update_file" \
+            --file "$source_update_file" \
             --override-filename "$target_file" \
             --src-only \
             --version "$version" \
@@ -267,8 +268,18 @@ rec {
           | ${final.jq}/bin/jq -er '.sha | select(type == "string" and test("^[0-9a-f]{40}$"))'
       )
 
+      # nix-update checks for merged patches even with --src-only. That check
+      # can build Cargo dependencies before their hash has been refreshed.
+      ${final.coreutils}/bin/cat > "$temp_dir/codex-source.nix" <<'NIX'
+      args@{ system ? builtins.currentSystem, ... }: {
+        codex-latest = (import ./packages.nix args).codex-latest.overrideAttrs (_: {
+          patches = [ ];
+        });
+      }
+      NIX
+
       echo "updating codex-latest to $version"
-      nix_update_source codex-latest "$version"
+      nix_update_source codex-latest "$version" "$temp_dir/codex-source.nix"
 
       source_path=$(${final._nix}/bin/nix eval --raw "path:$repo#codex-latest.src")
       cargo_lock="$source_path/codex-rs/Cargo.lock"
