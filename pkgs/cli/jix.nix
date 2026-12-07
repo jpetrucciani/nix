@@ -1,21 +1,22 @@
 { lib
 , rustPlatform
 , fetchFromGitHub
+, installShellFiles
 , nix-update-script
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "jix";
-  version = "0.1.0";
+  version = "0.1.1";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "jix";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-GlGERwix3pIBm3p6/f1JMX0obb6iAI02n2DZ5D3kA5o=";
+    hash = "sha256-iJOrQ+1B/dESQVJSWpU9CLZm+H1t3NtSd/ndK7c4sHI=";
   };
 
-  cargoHash = "sha256-JOfJCU0RyzqAchhJXl8Bh7CNx9PxITuVRz5YPV54WEI=";
+  cargoHash = "sha256-50F7HI+mnVXJuBR6O58vYv0R18Gc+w0TTZzkEKnmGTU=";
 
   cargoBuildFlags = [
     "-p"
@@ -27,11 +28,20 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # Differential & E2E suites invoke nix-instantiate; run in dev/CI instead of sandboxed build.
   doCheck = false;
 
+  nativeBuildInputs = [ installShellFiles ];
+
   postInstall = ''
     mkdir -p $out/share/jix-direnv
     $out/bin/jix direnv-rc > $out/share/jix-direnv/direnvrc
     substituteInPlace $out/share/jix-direnv/direnvrc \
       --replace-fail 'jix print-dev-env' "$out/bin/jix print-dev-env"
+
+    if $out/bin/jix completions --help >/dev/null 2>&1; then
+      installShellCompletion --cmd jix \
+        --bash <($out/bin/jix completions bash) \
+        --fish <($out/bin/jix completions fish) \
+        --zsh <($out/bin/jix completions zsh)
+    fi
   '';
 
   passthru.updateScript = nix-update-script { };
