@@ -13,7 +13,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "jpetrucciani";
     repo = "jix";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-k+gQqCiAA4fokBmPmE4hOo46QpnKbf2A4yBeQRncfLo=";
+    hash = "sha256-aeyd+/dUftFZOE1b1DNMKAUoICCKrx1eb/RXkPDwtFQ=";
   };
 
   cargoHash = "sha256-vNjDEbrs6YqbzXY8ZZEA6C6a5cjuGUAieYb8QkhgwsE=";
