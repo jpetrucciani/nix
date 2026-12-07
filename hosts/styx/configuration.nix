@@ -13,6 +13,12 @@ in
   system.stateVersion = 4;
   inherit (common) nix;
 
+  conf.jix = {
+    enable = true;
+    enableDirenv = true;
+    overrideDirenv = true;
+  };
+
   services =
     let
       modelPath = name: "/opt/box/models/${name}";

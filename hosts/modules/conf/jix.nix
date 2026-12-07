@@ -13,6 +13,15 @@ let
     "use-daemon = ${lib.boolToString cfg.daemon.enable}"
   ]
   ++ lib.optional (cfg.defaultNixpkgs != null) "default-nixpkgs = ${toString cfg.defaultNixpkgs}";
+  jixdArgs = [
+    "${cfg.package}/bin/jix"
+    "daemon"
+    "start"
+    "--foreground"
+    "--max-rss-mb"
+    (toString cfg.daemon.maxRssMb)
+  ]
+  ++ lib.optional cfg.daemon.prewarm "--prewarm";
 in
 {
   options.conf.jix = {
@@ -62,7 +71,10 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Run the per-user resident warm `jixd` evaluator daemon via `systemd.user.services.jixd`.";
+        description = ''
+          Run the per-user resident warm `jixd` evaluator daemon via
+          `systemd.user.services.jixd` on NixOS or `launchd.user.agents.jixd` on nix-darwin.
+        '';
       };
 
       prewarm = lib.mkOption {
@@ -95,27 +107,34 @@ in
         environment.variables.JIX_OVERRIDE_DIRENV = "1";
       })
 
-      (lib.mkIf cfg.daemon.enable {
-        systemd.user.services.jixd = {
-          description = "jix resident warm Nix evaluator daemon";
-          wantedBy = [ "default.target" ];
-          serviceConfig = {
-            ExecStart = lib.concatStringsSep " " (
-              [
-                "${cfg.package}/bin/jix"
-                "daemon"
-                "start"
-                "--foreground"
-                "--max-rss-mb"
-                (toString cfg.daemon.maxRssMb)
-              ]
-              ++ lib.optional cfg.daemon.prewarm "--prewarm"
-            );
-            Restart = "always";
-            RestartSec = 1;
+      (lib.optionalAttrs (options ? systemd) (
+        lib.mkIf cfg.daemon.enable {
+          systemd.user.services.jixd = {
+            description = "jix resident warm Nix evaluator daemon";
+            wantedBy = [ "default.target" ];
+            serviceConfig = {
+              ExecStart = lib.concatStringsSep " " jixdArgs;
+              Restart = "always";
+              RestartSec = 1;
+            };
           };
-        };
-      })
+        }
+      ))
+
+      (lib.optionalAttrs (options ? launchd) (
+        lib.mkIf cfg.daemon.enable {
+          launchd.user.agents.jixd = {
+            path = [ config.environment.systemPath ];
+            command = lib.escapeShellArgs jixdArgs;
+            serviceConfig = {
+              Label = "dev.cobi.jixd";
+              KeepAlive = true;
+              RunAtLoad = true;
+              ThrottleInterval = 1;
+            };
+          };
+        }
+      ))
 
       (lib.optionalAttrs (options ? home-manager) (
         lib.mkIf cfg.enableDirenv {
