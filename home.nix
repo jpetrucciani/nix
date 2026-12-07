@@ -39,6 +39,7 @@ let
     EDITOR = "nano";
     GIT_SSH_COMMAND = "${pkgs.openssh}/bin/ssh";
     PAGER = "less";
+    DISABLE_TELEMETRY = "1";
 
     # thanks google
     USE_GKE_GCLOUD_AUTH_PLUGIN = "True";
@@ -94,6 +95,7 @@ in
         htmlq
         iets
         ivy
+        jix
         jq
         just
         kyanite

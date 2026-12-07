@@ -21,6 +21,10 @@ imports = [
 
 Adds Blackedge-focused auth and access config, including SSSD, Kerberos, LDAP, and related ssh/sudo policies.
 
+### [jix.nix](./jix.nix)
+
+Installs `jix`, writes `/etc/nix/jix.conf`, wires `use jix` (and optional `JIX_OVERRIDE_DIRENV=1` fallback override for `use nix` / `use flake`) into system `direnv` and Home Manager `programs.direnv.stdlib`, and optionally runs the per-user `jixd` systemd service via `conf.jix.*`.
+
 ### [nvidia-cuda.nix](./nvidia-cuda.nix)
 
 Adds shared NVIDIA driver, CUDA toolkit, and container runtime config for GPU-capable NixOS hosts or image builds.
