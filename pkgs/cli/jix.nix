@@ -6,17 +6,17 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "jix";
-  version = "0.1.1";
+  version = "0.1.2";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "jix";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-iJOrQ+1B/dESQVJSWpU9CLZm+H1t3NtSd/ndK7c4sHI=";
+    hash = "sha256-k+gQqCiAA4fokBmPmE4hOo46QpnKbf2A4yBeQRncfLo=";
   };
 
-  cargoHash = "sha256-50F7HI+mnVXJuBR6O58vYv0R18Gc+w0TTZzkEKnmGTU=";
+  cargoHash = "sha256-vNjDEbrs6YqbzXY8ZZEA6C6a5cjuGUAieYb8QkhgwsE=";
 
   cargoBuildFlags = [
     "-p"
@@ -31,6 +31,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   nativeBuildInputs = [ installShellFiles ];
 
   postInstall = ''
+    ln -s jix $out/bin/jix-lsp
+
     mkdir -p $out/share/jix-direnv
     $out/bin/jix direnv-rc > $out/share/jix-direnv/direnvrc
     substituteInPlace $out/share/jix-direnv/direnvrc \
