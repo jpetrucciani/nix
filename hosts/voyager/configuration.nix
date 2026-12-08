@@ -17,6 +17,7 @@ in
       enable = true;
       enableDirenv = true;
       overrideDirenv = true;
+      comma = true;
     };
     wsl-nvidia.enable = true;
   };

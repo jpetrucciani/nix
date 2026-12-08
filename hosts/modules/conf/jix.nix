@@ -12,7 +12,12 @@ let
     "l15-cache = ${lib.boolToString cfg.enableL15Cache}"
     "use-daemon = ${lib.boolToString cfg.daemon.enable}"
   ]
-  ++ lib.optional (cfg.defaultNixpkgs != null) "default-nixpkgs = ${toString cfg.defaultNixpkgs}";
+  ++ lib.optional (cfg.defaultNixpkgs != null) "default-nixpkgs = ${toString cfg.defaultNixpkgs}"
+  ++ lib.optional (cfg.commaFlake != null) "comma-flake = ${cfg.commaFlake}";
+  commaPkg = pkgs.runCommandLocal "jix-comma" { } ''
+    mkdir -p $out/bin
+    ln -s ${cfg.package}/bin/jix $out/bin/,
+  '';
   jixdArgs = [
     "${cfg.package}/bin/jix"
     "daemon"
@@ -67,6 +72,21 @@ in
       description = "Optional pinned nixpkgs store path written as `default-nixpkgs` in `/etc/nix/jix.conf`.";
     };
 
+    comma = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Install jix's native `,` command symlink (`bin/, -> jix`) system-wide.
+        Defaults to `false` to avoid colliding with upstream `comma` if enabled elsewhere.
+      '';
+    };
+
+    commaFlake = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Optional flake reference written as `comma-flake` in `/etc/nix/jix.conf` for `,` / `jix ,`.";
+    };
+
     daemon = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -94,7 +114,7 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
-        environment.systemPackages = [ cfg.package ];
+        environment.systemPackages = [ cfg.package ] ++ lib.optional cfg.comma commaPkg;
 
         environment.etc."nix/jix.conf".text = lib.concatStringsSep "\n" jixConfLines + "\n";
       }
