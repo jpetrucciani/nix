@@ -19,7 +19,7 @@ For the complete list, browse [`pkgs/cli`](./).
   Native iets commands require full flake attribute paths.
   Package discovery includes it in `__j_custom`, so the existing CI build and cache steps cover it on Linux and macOS.
   Iets currently requires local locked flakes and does not support import from derivation.
-- [jix.nix](./jix.nix): high-performance Rust Nix evaluator, flake CLI, and instant `direnv` engine with binary-cache hash parity, built-in profiler, semantic derivation diff, linter, LSP, and bundled `$out/share/jix-direnv/direnvrc`.
+- [jix/](./jix/): high-performance Rust Nix evaluator, flake CLI, and instant `direnv` engine with binary-cache hash parity, built-in profiler, semantic derivation diff, linter, LSP, and bundled `$out/share/jix-direnv/direnvrc`.
 - [kittybrowser.nix](./kittybrowser.nix) provides `kb`, a browser for terminals that support the kitty graphics protocol.
   Linux uses packaged Chromium by default. On macOS, install Google Chrome in `/Applications` or set `KB_CHROME`.
   On either platform, `KB_CHROME=/path/to/browser` selects a different browser.
@@ -40,6 +40,8 @@ For the complete list, browse [`pkgs/cli`](./).
 - [loupe-cli.nix](./loupe-cli.nix): semantic text filters backed by a decision API, with MCP, terminal review, and Parquet support.
   Includes shell completions and a man page. Try `nix shell .#loupe-cli --command loupe --help`.
 - [mermaid-rs-renderer.nix](./mermaid-rs-renderer.nix): fast native mermaid rendering.
+- [sculta.nix](./sculta.nix): pure-Rust headless 3D polyhedral modeling engine with `sculta`, `sculta-mcp`,
+  `sculta-server`, `sculta-print`, and `sculta-cad`.
 - [terramaid.nix](./terramaid.nix): render terraform into mermaid diagrams.
 
 ### Ops and Diagnostics
