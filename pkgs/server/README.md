@@ -15,6 +15,10 @@ This directory contains specific servers
 Packages the ClockBound time synchronization daemon and its `cbctl` status tool for x86-64 and arm64 Linux.
 [ClockBound source](https://github.com/aws/clock-bound)
 
+### [dagu.nix](./dagu.nix)
+
+[dagu](https://github.com/dagucloud/dagu) is a compact, portable, and language-agnostic workflow engine with an embedded React web UI.
+
 ### [epimetheus.nix](./epimetheus.nix)
 
 [epimetheus](https://github.com/jpetrucciani/epimetheus) is a swiss army knife prometheus exporter capable of watching json/csv/yaml files and providing prometheus metrics

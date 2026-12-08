@@ -138,6 +138,7 @@
         codex-remote = import ./hosts/modules/servers/codex-remote.nix;
         claude-code-remote = import ./hosts/modules/servers/claude-code-remote.nix;
         clockbound = import ./hosts/modules/servers/clockbound.nix;
+        dagu = import ./hosts/modules/servers/dagu.nix;
       };
       apps = forAllSystems (system: {
         jfmt = {
@@ -382,6 +383,10 @@
           snowball-api-uv-script = pkgs.snowball.api-uv.tests.script;
           snowball-api-uv-rpm = pkgs.snowball.api-uv.tests.rpm;
           snowball-api-uv-rpm-portable = pkgs.snowball.api-uv.tests.rpmPortable;
+          snowball-dagu-manifest = pkgs.snowball.dagu.tests.manifest;
+          snowball-dagu-script = pkgs.snowball.dagu.tests.script;
+          snowball-dagu-rpm = pkgs.snowball.dagu.tests.rpm;
+          snowball-dagu-rpm-portable = pkgs.snowball.dagu.tests.rpmPortable;
           snowball-manifest = pkgs.snowball.earlyoom.tests.manifest;
           snowball-script = pkgs.snowball.earlyoom.tests.script;
           snowball-rpm = pkgs.snowball.earlyoom.tests.rpm;

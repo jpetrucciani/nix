@@ -1018,6 +1018,40 @@ in
             };
           };
         };
+      dagu = _snowball {
+        name = "dagu";
+        version = final.dagu.version;
+        summary = "Dagu workflow engine with web UI";
+        description = "Self-contained Dagu workflow engine, scheduler, and web UI service bundle";
+        license = "GPL-3.0-or-later";
+        units = [ "dagu.service" ];
+        sysusers = [
+          ''u dagu - "Dagu workflow engine" /var/lib/dagu /sbin/nologin''
+        ];
+        tmpfiles = [
+          "d /var/lib/dagu 0750 dagu dagu -"
+          "d /var/lib/dagu/data 0750 dagu dagu -"
+          "d /var/lib/dagu/dags 0750 dagu dagu -"
+          "d /var/lib/dagu/logs 0750 dagu dagu -"
+        ];
+        files."/etc/default/dagu" = {
+          mode = "0600";
+          preserve = true;
+          text = ''
+            # Runtime environment overrides and secrets for dagu.service.
+            # DAGU_HOST=0.0.0.0
+            # DAGU_PORT=8080
+          '';
+        };
+        conf = {
+          imports = [ ../hosts/modules/servers/dagu.nix ];
+          services.dagu = {
+            enable = true;
+            package = final.dagu;
+            environmentFiles = [ "-/etc/default/dagu" ];
+          };
+        };
+      };
       nvme-exporter = _snowball { name = "nvme-exporter"; conf = { imports = [ ../hosts/modules/exporters/nvme.nix ]; services.nvme-exporter.enable = true; }; };
       earlyoom = _snowball {
         name = "earlyoom";

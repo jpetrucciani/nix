@@ -228,6 +228,40 @@ Remote sessions have the account's workspace access, subject to each agent's nor
 Protect the mobile account and review the provider's remote-session data handling. Stop the unit to disconnect
 the host and use the provider's account controls to revoke a lost device.
 
+### [dagu.nix](./dagu.nix)
+
+Run the [Dagu](https://github.com/dagucloud/dagu) workflow engine with its embedded web UI, scheduler, and optional
+gRPC coordinator. Import `nixosModules.dagu` or the module file directly. The module defaults to `pkgs.dagu`, listens
+on `127.0.0.1:8080` in `start-all` mode with `auth.mode = "builtin"`, and stores state under `/var/lib/dagu`.
+
+```nix
+{ pkgs, ... }:
+{
+  imports = [ ../modules/servers/dagu.nix ];
+
+  services.dagu = {
+    enable = true;
+    host = "0.0.0.0";
+    port = 8080;
+    timezone = "America/New_York";
+    extraPackages = with pkgs; [ bash coreutils curl git jq ];
+    dags.hello = {
+      description = "Hourly health ping";
+      schedule = "0 * * * *";
+      steps = [
+        {
+          name = "greet";
+          command = "echo hello from dagu";
+        }
+      ];
+    };
+  };
+}
+```
+
+Put secrets in `environmentFiles` or file-backed settings (`*_file` fields under `settings`) so secret material does not
+enter the Nix store. The module also backs the `pkgs.snowball.dagu` portable systemd bundle.
+
 ### [goto.nix](./goto.nix)
 
 a service to run + watch a local executable
