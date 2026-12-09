@@ -1,7 +1,8 @@
 # This overlay provides more packages and scripts for use in my setup. This is also used in my repo's modified comma, exposing the binaries and scripts in this overlay directly through comma.
 final: prev:
 let
-  inherit (final) coreutils diffutils git jix nix nvd machines;
+  inherit (final) coreutils diffutils git nix nvd machines;
+  jix = final.jix-static or final.jix;
   inherit (final.lib) listToAttrs;
   inherit (final.hax) writeBashBinChecked;
   nbuildFn = ''

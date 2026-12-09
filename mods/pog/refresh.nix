@@ -1,6 +1,7 @@
 final: prev:
 let
   inherit (final) pog lib;
+  jix = final.jix-static or final.jix;
 
   repoFlag = {
     name = "repo";
@@ -118,7 +119,7 @@ let
 
         build_attr() {
           local attribute="$1"
-          ${final.jix}/bin/jix build \
+          ${jix}/bin/jix build \
             "path:$repo#$attribute" \
             --no-link \
             --print-build-logs \
@@ -281,7 +282,7 @@ rec {
       echo "updating codex-latest to $version"
       nix_update_source codex-latest "$version" "$temp_dir/codex-source.nix"
 
-      source_path=$(${final.jix}/bin/jix eval --raw "path:$repo#codex-latest.src")
+      source_path=$(${jix}/bin/jix eval --raw "path:$repo#codex-latest.src")
       cargo_lock="$source_path/codex-rs/Cargo.lock"
       if [ ! -f "$cargo_lock" ]; then
         echo "missing Codex Cargo.lock: $cargo_lock" >&2
@@ -680,7 +681,7 @@ rec {
           exit 1
         fi
 
-        current_version=$(${final.jix}/bin/jix eval --raw "path:$repo#vllm.version")
+        current_version=$(${jix}/bin/jix eval --raw "path:$repo#vllm.version")
         if [ "$current_version" = "$version" ]; then
           echo "vllm is already current at $version"
           exit 0
@@ -746,8 +747,8 @@ rec {
         ${final.coreutils}/bin/install -m 0644 "$temp_dir/vllm.nix" "$target_file"
 
         format_target
-        evaluated_version=$(${final.jix}/bin/jix eval --raw "path:$repo#vllm.version")
-        evaluated_lock_hash=$(${final.jix}/bin/jix eval --raw "path:$repo#vllm.lockHash")
+        evaluated_version=$(${jix}/bin/jix eval --raw "path:$repo#vllm.version")
+        evaluated_lock_hash=$(${jix}/bin/jix eval --raw "path:$repo#vllm.lockHash")
         if [ "$evaluated_version" != "$version" ]; then
           echo "evaluated vLLM version $evaluated_version does not match $version" >&2
           exit 1
@@ -756,7 +757,7 @@ rec {
           echo "evaluated vLLM lock hash $evaluated_lock_hash does not match $lock_hash" >&2
           exit 1
         fi
-        drv_path=$(${final.jix}/bin/jix eval --raw "path:$repo#vllm.drvPath")
+        drv_path=$(${jix}/bin/jix eval --raw "path:$repo#vllm.drvPath")
         if ! printf '%s\n' "$drv_path" | ${final.gnugrep}/bin/grep -Eq '^/nix/store/[0-9a-z]{32}-.*\.drv$'; then
           echo "unexpected evaluated vLLM derivation path: $drv_path" >&2
           exit 1
@@ -798,8 +799,8 @@ rec {
         exit 1
       fi
 
-      current_version=$(${final.jix}/bin/jix eval --raw "path:$repo#sglang-omni.version")
-      current_rev=$(${final.jix}/bin/jix eval --raw "path:$repo#sglang-omni.rev")
+      current_version=$(${jix}/bin/jix eval --raw "path:$repo#sglang-omni.version")
+      current_rev=$(${jix}/bin/jix eval --raw "path:$repo#sglang-omni.rev")
       if [ "$current_version" = "$version" ] && [ "$current_rev" = "$rev" ]; then
         echo "sglang-omni is already current at $version ($rev)"
         exit 0
@@ -819,16 +820,16 @@ rec {
       ${final.coreutils}/bin/install -m 0644 "$temp_dir/sglang-omni.nix" "$target_file"
 
       format_target
-      evaluated_version=$(${final.jix}/bin/jix eval --raw "path:$repo#sglang-omni.version")
-      evaluated_rev=$(${final.jix}/bin/jix eval --raw "path:$repo#sglang-omni.rev")
-      evaluated_lock_hash=$(${final.jix}/bin/jix eval --raw "path:$repo#sglang-omni.lockHash")
+      evaluated_version=$(${jix}/bin/jix eval --raw "path:$repo#sglang-omni.version")
+      evaluated_rev=$(${jix}/bin/jix eval --raw "path:$repo#sglang-omni.rev")
+      evaluated_lock_hash=$(${jix}/bin/jix eval --raw "path:$repo#sglang-omni.lockHash")
       if [ "$evaluated_version" != "$version" ] \
         || [ "$evaluated_rev" != "$rev" ] \
         || [ "$evaluated_lock_hash" != "$lock_hash" ]; then
         echo "evaluated SGLang-Omni pins do not match the generated lock" >&2
         exit 1
       fi
-      drv_path=$(${final.jix}/bin/jix eval --raw "path:$repo#sglang-omni.drvPath")
+      drv_path=$(${jix}/bin/jix eval --raw "path:$repo#sglang-omni.drvPath")
       if ! printf '%s\n' "$drv_path" | ${final.gnugrep}/bin/grep -Eq '^/nix/store/[0-9a-z]{32}-.*\.drv$'; then
         echo "unexpected evaluated SGLang-Omni derivation path: $drv_path" >&2
         exit 1
@@ -848,7 +849,7 @@ rec {
       output=$(build_attr zaddy)
       modules_output=$(build_attr zaddy.goModules)
       expected_plugins=$(
-        ${final.jix}/bin/jix eval \
+        ${jix}/bin/jix eval \
           --json \
           "path:$repo#zaddy.zaddyPlugins"
       )

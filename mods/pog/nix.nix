@@ -2,6 +2,7 @@
 final: prev:
 let
   inherit (final) _ pog lib;
+  jix = final.jix-static or final.jix;
   gitignore = import ./ignore.nix;
 in
 rec {
@@ -322,7 +323,7 @@ rec {
     yaml="''${1:--}"
 
     json_to_nix() {
-      json="$1" ${final.jix}/bin/jix eval --raw --impure --cache --expr \
+      json="$1" ${jix}/bin/jix eval --raw --impure --cache --expr \
         'with import ${final.pkgs.path} {}; lib.generators.toPretty {} (builtins.fromJSON (builtins.getEnv "json"))'
       printf '\n'
     }
@@ -379,7 +380,7 @@ rec {
       echo "caching $# builds"
       log_file="$(${final.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/nixcache.XXXXXX.log")"
       trap 'rm -f -- "$log_file"' EXIT
-      if ! ${final.jix}/bin/jix push \
+      if ! ${jix}/bin/jix push \
         --to "$uri" \
         "''${files[@]}" >"$log_file" 2>&1; then
         cat "$log_file" >&2
@@ -438,7 +439,7 @@ rec {
       generic_update_args=()
       use_update_script=( --use-update-script )
       if generic_update_args_json=$(
-        ${final.jix}/bin/jix eval \
+        ${jix}/bin/jix eval \
           --json \
           --no-write-lock-file \
           --apply 'script:
@@ -815,7 +816,7 @@ rec {
       if ${var.notEmpty "nixpkgs"}; then
         upstream="github:NixOS/nixpkgs/$nixpkgs#legacyPackages.$system.$attribute"
       fi
-      ${final.jix}/bin/jix drv-diff \
+      ${jix}/bin/jix drv-diff \
         "$upstream" \
         "$repo#legacyPackages.$system.$attribute"
     '';
@@ -862,7 +863,7 @@ rec {
       repo="$(${final.coreutils}/bin/realpath -e -- "$repo")"
 
       manifest=$(
-        ${final.jix}/bin/jix eval \
+        ${jix}/bin/jix eval \
           --json \
           --no-write-lock-file \
           "$repo#lib.overlayDelta.$system"
@@ -956,7 +957,7 @@ rec {
       repo="$(${final.coreutils}/bin/realpath -e -- "$repo")"
 
       manifest=$(
-        ${final.jix}/bin/jix eval \
+        ${jix}/bin/jix eval \
           --json \
           --no-write-lock-file \
           "$repo#lib.overlayDelta.$system"
@@ -968,7 +969,7 @@ rec {
           die "--all cannot be combined with explicit attributes"
         fi
         mapfile -t attributes < <(
-          ${final.jix}/bin/jix eval \
+          ${jix}/bin/jix eval \
             --json \
             --no-write-lock-file \
             --apply builtins.attrNames \
@@ -1001,7 +1002,7 @@ rec {
       if ${h.flag "dry_run"}; then
         build_args+=(--dry-run)
       fi
-      ${final.jix}/bin/jix build "''${build_args[@]}" "''${installables[@]}"
+      ${jix}/bin/jix build "''${build_args[@]}" "''${installables[@]}"
     '';
   };
 

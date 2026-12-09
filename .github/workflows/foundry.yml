@@ -50,10 +50,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/jix
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
       - name: skopeo fixes
         run: |
           mkdir -p /tmp/containers
@@ -65,14 +61,8 @@ jobs:
             skopeo_out=$(nix build --no-link --no-write-lock-file --print-out-paths ".#lib.ciTools.x86_64-linux.skopeo^out")
             skopeo_bin="$skopeo_out/bin/skopeo"
           fi
-          jix_bin=""
-          if jix_bin=$(bash .github/scripts/tool-cache.sh restore jix); then
-            meta_json=$("$jix_bin" eval --impure --json --no-write-lock-file --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")
-          else
-            meta_json=$(nix eval --impure --json --no-write-lock-file --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")
-          fi
+          meta_json=$(nix eval --impure --json --no-write-lock-file --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")
           {
-            echo "jix=$jix_bin"
             echo "skopeo=$skopeo_bin"
             echo "image=docker://$(jq -r '.imageName' <<<"$meta_json")"
             echo "tag=$(jq -r '.imageTag' <<<"$meta_json")"
@@ -82,14 +72,7 @@ jobs:
           SKOPEO: ${{ steps.meta.outputs.skopeo }}
         run: |
           "$SKOPEO" login --registries-conf "$REGISTRIES_CONF" -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}" ghcr.io
-      - env:
-          JIX: ${{ steps.meta.outputs.jix }}
-        run: |
-          if [[ -n "$JIX" && -x "$JIX" ]]; then
-            "$JIX" run --impure --no-write-lock-file ".#foundry.${{ matrix.image }}.copyToRegistry"
-          else
-            nix run --impure --no-write-lock-file ".#foundry.${{ matrix.image }}.copyToRegistry"
-          fi
+      - run: nix run --impure --no-write-lock-file .#foundry.${{ matrix.image }}.copyToRegistry
       - name: Tag date and latest
         env:
           SKOPEO: ${{ steps.meta.outputs.skopeo }}

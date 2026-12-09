@@ -13,6 +13,7 @@ in
     enable = true;
     enableDirenv = true;
     overrideDirenv = true;
+    comma = true;
   };
 
   users.users.jacobi.openssh.authorizedKeys.keys = with common.pubkeys; [
