@@ -1,6 +1,7 @@
 final: prev:
 let
   inherit (final.hax) writeBashBinChecked;
+  jix = final.jix-static or final.jix;
   # pin GNU tools so these behave the same on macOS and NixOS
   gnuPath = ''export PATH="${final.lib.makeBinPath (with final; [ coreutils findutils gnugrep gnused git ])}:$PATH"'';
 in
@@ -276,7 +277,7 @@ in
       "${final.nixcache}/bin/nixcache" "$@"
       if [[ "''${CI_ARCHIVE_FLAKE:-true}" == true ]]; then
         TIMEFORMAT='Flake archive took %3R seconds'
-        time nix flake archive --to "$POG_URI"
+        time "${jix}/bin/jix" flake archive --to "$POG_URI" --jobs 8 --progress auto
       fi
     '';
   };

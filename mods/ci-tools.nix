@@ -13,7 +13,7 @@ let
   };
   nixPog = import ./pog/nix.nix updatePkgs pkgs;
   scriptPkgs = pkgs // {
-    inherit hax;
+    inherit hax jix;
     inherit (finalOverlay) vale-ci;
     inherit (nixPog) nixcache;
   };

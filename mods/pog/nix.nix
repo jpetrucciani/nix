@@ -323,7 +323,7 @@ rec {
     yaml="''${1:--}"
 
     json_to_nix() {
-      json="$1" ${jix}/bin/jix eval --raw --impure --cache --expr \
+      json="$1" ${final._nix}/bin/nix eval --raw --impure --expr \
         'with import ${final.pkgs.path} {}; lib.generators.toPretty {} (builtins.fromJSON (builtins.getEnv "json"))'
       printf '\n'
     }
@@ -371,22 +371,24 @@ rec {
         name = "uri";
         description = "the cache uri to copy to (example: s3://nix-cache?region=us-east-2&compression=zstd)";
       }
+      {
+        name = "jobs";
+        description = "parallel worker count for existence checks and uploads";
+        default = "8";
+      }
     ];
     script = ''
       if [ -z "$uri" ]; then
         die "no cache uri specified (pass --uri or set POG_URI)"
       fi
-      files=( "$@" )
-      echo "caching $# builds"
-      log_file="$(${final.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/nixcache.XXXXXX.log")"
-      trap 'rm -f -- "$log_file"' EXIT
-      if ! ${jix}/bin/jix push \
-        --to "$uri" \
-        "''${files[@]}" >"$log_file" 2>&1; then
-        cat "$log_file" >&2
-        exit 1
+      if (( $# == 0 )); then
+        die "no build paths specified"
       fi
-      echo "cached $# builds!"
+      exec ${jix}/bin/jix push \
+        --to "$uri" \
+        --jobs "$jobs" \
+        --progress auto \
+        "$@"
     '';
   };
 

@@ -282,7 +282,7 @@ rec {
       echo "updating codex-latest to $version"
       nix_update_source codex-latest "$version" "$temp_dir/codex-source.nix"
 
-      source_path=$(${jix}/bin/jix eval --raw "path:$repo#codex-latest.src")
+      source_path=$(build_attr codex-latest.src)
       cargo_lock="$source_path/codex-rs/Cargo.lock"
       if [ ! -f "$cargo_lock" ]; then
         echo "missing Codex Cargo.lock: $cargo_lock" >&2
