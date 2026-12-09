@@ -37,21 +37,6 @@
         "type": "github"
       }
     },
-    "crane": {
-      "locked": {
-        "lastModified": 1796168165,
-        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
-        "owner": "ipetkov",
-        "repo": "crane",
-        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ipetkov",
-        "repo": "crane",
-        "type": "github"
-      }
-    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -149,27 +134,6 @@
       "original": {
         "id": "home-manager",
         "type": "indirect"
-      }
-    },
-    "iets": {
-      "inputs": {
-        "crane": "crane",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796682722,
-        "narHash": "sha256-FI3c+i5BoDun5RAau5B2UBN7LSO9jfOPNPmHcq51Tio=",
-        "owner": "numtide",
-        "repo": "iets",
-        "rev": "be6a2f93510e8aed5506ede6c89391dafe15372b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "iets",
-        "type": "github"
       }
     },
     "nix-darwin": {
@@ -389,7 +353,6 @@
         "flake-compat": "flake-compat",
         "hex": "hex",
         "home-manager": "home-manager",
-        "iets": "iets",
         "nix-darwin": "nix-darwin",
         "nix-std": "nix-std",
         "nix2container": "nix2container",

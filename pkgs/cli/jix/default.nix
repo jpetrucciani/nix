@@ -15,17 +15,17 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "jix";
-  version = "0.2.1";
+  version = "0.2.3";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "jix";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-hyeNcZDAn7TNmeMc3rjbspLzTRyilGN/PlJCAOxgvdA=";
+    hash = "sha256-OvhOuz6SMqypp4I7kEexD7bF1pCKcRqWp/LEJyPSK1U=";
   };
 
-  cargoHash = "sha256-9olqLrHGD07ajB+RNR/TmAmJDBj8QbKgUDZ8mGQlE9U=";
+  cargoHash = "sha256-OXpC6Ohr001E8sfhrT4Cql36WZFVKtKZxawUEyBClJ8=";
 
   cargoBuildFlags = [
     "-p"
@@ -72,6 +72,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   postInstall = ''
     ln -s jix "$out/bin/jix-lsp"
+    ln -s jix "$out/bin/jix-comma"
   '' + lib.optionalString canExecute ''
     mkdir -p "$out/share/jix-direnv"
     "$out/bin/jix" direnv-rc > "$out/share/jix-direnv/direnvrc"
@@ -90,6 +91,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "$out/bin/jix" --version | grep -F "${finalAttrs.version}"
     test "$("$out/bin/jix" eval --expr '1 + 1')" = "2"
     test -L "$out/bin/jix-lsp"
+    test -L "$out/bin/jix-comma"
     test -s "$out/share/jix-direnv/direnvrc"
     test -s "$out/share/bash-completion/completions/jix.bash"
     runHook postInstallCheck

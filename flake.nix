@@ -16,10 +16,6 @@
       inputs.flake-compat.follows = "flake-compat";
     };
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    iets = {
-      url = "github:numtide/iets";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-darwin = {
       flake = true;
       inputs.nixpkgs.follows = "nixpkgs";

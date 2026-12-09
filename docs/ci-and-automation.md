@@ -19,7 +19,7 @@ This repo uses GitHub Actions for formatting, docs validation, site deployment, 
 ## CI Tool Cache
 
 CI looks up `tools/<tool>/x86_64-linux/<key>.json` on `static.g7c.us` for `ci_cache`, `jfmt`, `check-vale`,
-`check-doc-links`, `check-readme-index`, `nupdate`, `iets`, and `skopeo`. The key covers the tool's recipe and lockfile.
+`check-doc-links`, `check-readme-index`, `nupdate`, `jix`, and `skopeo`. The key covers the tool's recipe and lockfile.
 For `check-vale`, it also covers the bundled vocabulary. The formatter, docs checks, Vale, cache uploader, image copy
 helper, and package updater restore signed closures from `cache.g7c.us` and evaluate their packages from the checkout on
 a cache miss.
@@ -55,8 +55,9 @@ platform, and splits `__j_custom_targets` round-robin into parallel build shards
 `aarch64-darwin`, adjustable via `BUILD_SHARDS_LINUX`/`BUILD_SHARDS_DARWIN` repository variables or `workflow_dispatch`
 inputs). Each shard builds with `--keep-going` and uploads every realized store path on `main` even if another package
 in the shard fails. This catches constructor and dependency errors in heavy packages that are intentionally excluded
-from `__j_custom`, without building their full closures. The Linux preflight uses cached `iets` when available and falls
-back to native Nix if the cache or evaluation fails. The macOS preflight and the full flake check use native Nix.
+from `__j_custom`, without building their full closures. Package preflight, shard selection, and shard builds restore
+the hash-verified `jix-static` binary from `static.g7c.us` on both Linux and macOS and fall back to native Nix if the
+restore or evaluation fails. The full flake check in `check.yml` stays on native Nix as a compatibility canary.
 
 Packages opt into `update_pkgs.yml` by exposing `passthru.updateScript`. The workflow discovers the current package
 list from `lib.autoUpdatePackages.x86_64-linux`, excludes packages marked with `meta.skipBuild`, and opens one update

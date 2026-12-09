@@ -113,6 +113,11 @@ jobs:
             accept-flake-config = true
             extra-substituters = https://cache.g7c.us https://nix-community.cachix.org
             extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+      - name: Cache jix L1.5 bytecode cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/jix
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
         run: bash .github/scripts/build-shard.sh preflight
@@ -150,6 +155,11 @@ jobs:
             accept-flake-config = true
             extra-substituters = https://cache.g7c.us https://nix-community.cachix.org
             extra-trusted-public-keys = cache.g7c.us:dSWpE2B5zK/Fahd7npIQWM4izRnVL+a4LiCAnrjdoFY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+      - name: Cache jix L1.5 bytecode cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/jix
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
         run: bash .github/scripts/build-shard.sh preflight

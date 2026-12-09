@@ -93,7 +93,6 @@ in
         hgrep
         html-to-markdown
         htmlq
-        iets
         ivy
         jix
         jq
@@ -273,7 +272,7 @@ in
       uneek = "awk '!a[$0]++'";
 
       # nix
-      n = "iets";
+      n = "jix";
       npug = "nix profile upgrade --refresh";
       nlist = "nix profile list";
     } // docker_aliases // kubernetes_aliases;
@@ -331,12 +330,12 @@ in
       # bash completions
       source "${pkgs.kubectl}/share/bash-completion/completions/kubectl.bash"
       source "${pkgs.gitFull}/share/bash-completion/completions/git"
-      source "${pkgs.iets}/share/bash-completion/completions/iets.bash"
-      _iets_n() {
-        local -a COMP_WORDS=("${pkgs.iets}/bin/iets" "''${COMP_WORDS[@]:1}")
-        _iets "$@"
-      }
-      complete -F _iets_n n
+      source "${pkgs.jix}/share/bash-completion/completions/jix.bash"
+      if [[ "''${BASH_VERSINFO[0]}" -eq 4 && "''${BASH_VERSINFO[1]}" -ge 4 || "''${BASH_VERSINFO[0]}" -gt 4 ]]; then
+        complete -F _jix_dynamic -o nosort -o bashdefault -o default n
+      else
+        complete -F _jix_dynamic -o bashdefault -o default n
+      fi
       complete -o bashdefault -o default -o nospace -F __git_wrap__git_main g
       complete -F __start_kubectl k
       complete -F _kube_contexts kubectx kx

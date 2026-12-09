@@ -12,8 +12,10 @@ on:
       - mods/final.nix
       - mods/hax.nix
       - mods/jfmt.nix
+      - mods/mk-g7c-binary-release.nix
       - mods/pog/nix.nix
-      - pkgs/cli/iets.nix
+      - pkgs/cli/jix-static.nix
+      - pkgs/cli/jix-static.json
       - .github/styles/config/**
       - .github/scripts/tool-cache.sh
       - .github/workflows/publish_ci_tools.yml
@@ -38,7 +40,7 @@ jobs:
       - name: Publish signed closures and manifests
         run: |
           failed=0
-          for tool in ci_cache jfmt check-vale check-doc-links check-readme-index nupdate iets skopeo; do
+          for tool in ci_cache jfmt check-vale check-doc-links check-readme-index nupdate jix skopeo; do
             bash .github/scripts/tool-cache.sh publish "$tool" || failed=1
           done
           exit "$failed"

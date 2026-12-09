@@ -29,8 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/jix
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
       - name: Build NixOS host closure
-        run: nix --show-trace build --no-write-lock-file -L ".#nixosConfigurations.$HOST.config.system.build.toplevel"
+        run: |
+          if jix_bin=$(bash .github/scripts/tool-cache.sh restore jix); then
+            echo "Using cached jix for host build"
+            "$jix_bin" --show-trace build --no-write-lock-file -L --cache ".#nixosConfigurations.$HOST.config.system.build.toplevel"
+          else
+            nix --show-trace build --no-write-lock-file -L ".#nixosConfigurations.$HOST.config.system.build.toplevel"
+          fi
       - name: Cache host closure
         if: ${{ github.ref == 'refs/heads/main' }}
         env:

@@ -68,7 +68,7 @@ let
           which
           yq-go
         ];
-        nixLayer = with pkgs; [ nixVersions.nix_2_34 ];
+        nixLayer = with pkgs; [ jix-static nixVersions.nix_2_34 ];
       };
       fn =
         let

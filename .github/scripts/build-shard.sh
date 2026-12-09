@@ -4,21 +4,25 @@ set -euo pipefail
 cmd="${1:-}"
 shift || true
 
+restore_jix() {
+  bash .github/scripts/tool-cache.sh restore jix
+}
+
 case "$cmd" in
 preflight)
   attribute="lib.customPackageDrvPaths.$SYSTEM"
-  if [[ $SYSTEM == "x86_64-linux" ]] && evaluator=$(bash .github/scripts/tool-cache.sh restore iets); then
-    echo "Using cached iets for the package preflight"
-    if IETS_NIX_FALLBACK=never "$evaluator" eval --json --timings --no-cache "git+file://$PWD#$attribute" >/dev/null; then
+  if evaluator=$(restore_jix); then
+    echo "Using cached jix for the package preflight"
+    if "$evaluator" eval --json --no-write-lock-file --cache --stats ".#$attribute" >/dev/null; then
       exit 0
     fi
-    echo "iets failed, retrying the package preflight with Nix"
+    echo "jix failed, retrying the package preflight with Nix"
   fi
   nix eval --json --no-write-lock-file ".#$attribute" >/dev/null
   ;;
 
 select)
-  shard_json=$(nix eval --json --no-write-lock-file --apply "targets:
+  select_apply="targets:
       let
         names = builtins.attrNames targets;
         indexed = builtins.genList (i: { inherit i; name = builtins.elemAt names i; }) (builtins.length names);
@@ -27,7 +31,19 @@ select)
       map (x: {
         inherit (x) name;
         path = targets.\${x.name}.outPath;
-      }) mine" ".#legacyPackages.$SYSTEM.__j_custom_targets")
+      }) mine"
+  select_attr=".#legacyPackages.$SYSTEM.__j_custom_targets"
+  shard_json=""
+  if evaluator=$(restore_jix); then
+    echo "Using cached jix for shard selection"
+    if ! shard_json=$("$evaluator" eval --json --no-write-lock-file --cache --apply "$select_apply" "$select_attr"); then
+      echo "jix shard selection failed, retrying with Nix"
+      shard_json=""
+    fi
+  fi
+  if [[ -z $shard_json ]]; then
+    shard_json=$(nix eval --json --no-write-lock-file --apply "$select_apply" "$select_attr")
+  fi
 
   jq -r --arg sys "$SYSTEM" '.[] | ".#legacyPackages.\($sys).__j_custom_targets.\(.name | tojson)"' <<<"$shard_json" >"$RUNNER_TEMP/installables.txt"
   jq -r '.[].path' <<<"$shard_json" >"$RUNNER_TEMP/out-paths.txt"
@@ -48,7 +64,12 @@ build)
     exit 0
   fi
 
-  nix --show-trace build --no-link --keep-going -L "${installables[@]}"
+  if evaluator=$(restore_jix); then
+    echo "Using cached jix to build ${#installables[@]} shard target(s)"
+    "$evaluator" --show-trace build --no-link --keep-going -L --no-write-lock-file --cache "${installables[@]}"
+  else
+    nix --show-trace build --no-link --keep-going -L --no-write-lock-file "${installables[@]}"
+  fi
   ;;
 
 cache)

@@ -34,11 +34,11 @@ check-doc-links | check-readme-index | check-vale)
   target="lib.ciTools.$system.$attribute"
   ;;
 ci_cache)
-  recipe+=(mods/ci-tools.nix mods/final.nix mods/hax.nix mods/pog/nix.nix scripts.nix)
+  recipe+=(mods/ci-tools.nix mods/final.nix mods/hax.nix mods/mk-g7c-binary-release.nix mods/pog/nix.nix pkgs/cli/jix-static.nix pkgs/cli/jix-static.json scripts.nix)
   target="lib.ciTools.$system.ci_cache"
   ;;
 nupdate)
-  recipe+=(mods/ci-tools.nix mods/final.nix mods/pog/nix.nix)
+  recipe+=(mods/ci-tools.nix mods/final.nix mods/mk-g7c-binary-release.nix mods/pog/nix.nix pkgs/cli/jix-static.nix pkgs/cli/jix-static.json)
   target="lib.ciTools.$system.nupdate"
   name_pattern='nupdate-[0-9][a-zA-Z0-9._+-]*'
   ;;
@@ -47,10 +47,10 @@ skopeo)
   target="lib.ciTools.$system.skopeo^out"
   name_pattern='skopeo-[0-9][a-zA-Z0-9._+-]*'
   ;;
-iets)
-  recipe+=(mods/ci-tools.nix pkgs/cli/iets.nix)
-  target="lib.ciTools.$system.iets"
-  name_pattern='iets-[0-9][a-zA-Z0-9._+-]*'
+jix)
+  recipe+=(mods/ci-tools.nix mods/mk-g7c-binary-release.nix pkgs/cli/jix-static.nix pkgs/cli/jix-static.json)
+  target="lib.ciTools.$system.jix"
+  name_pattern='jix-static-[0-9][a-zA-Z0-9._+-]*'
   ;;
 *)
   echo "Unknown cached tool: $tool" >&2
@@ -59,16 +59,100 @@ iets)
 esac
 shift 2
 
+sha256_stream() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$@"
+  else
+    shasum -a 256 "$@"
+  fi
+}
+
+detect_host_system() {
+  if [[ -n ${SYSTEM:-} ]]; then
+    printf '%s\n' "$SYSTEM"
+    return 0
+  fi
+  local os arch
+  os=$(uname -s)
+  arch=$(uname -m)
+  case "$os:$arch" in
+  Linux:x86_64) printf 'x86_64-linux\n' ;;
+  Linux:aarch64 | Linux:arm64) printf 'aarch64-linux\n' ;;
+  Darwin:arm64 | Darwin:aarch64) printf 'aarch64-darwin\n' ;;
+  *) return 1 ;;
+  esac
+}
+
+sri_sha256() {
+  local file="$1"
+  if command -v nix >/dev/null 2>&1; then
+    nix hash file --type sha256 --sri "$file"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import base64, hashlib, sys
+h = hashlib.sha256()
+with open(sys.argv[1], "rb") as f:
+    for chunk in iter(lambda: f.read(1048576), b""):
+        h.update(chunk)
+print("sha256-" + base64.b64encode(h.digest()).decode("ascii"))' "$file"
+  elif command -v openssl >/dev/null 2>&1; then
+    printf 'sha256-%s\n' "$(openssl dgst -sha256 -binary "$file" | openssl base64 -A)"
+  else
+    return 1
+  fi
+}
+
+restore_jix_static() {
+  local manifest_file="pkgs/cli/jix-static.json"
+  [[ -f $manifest_file ]] || return 1
+
+  local host_system version expected_hash cache_dir bin_path tmp_bin url actual_hash
+  host_system=$(detect_host_system) || return 1
+  version=$(jq -er '.version | strings | select(test("^[0-9][0-9A-Za-z._-]*$"))' "$manifest_file") || return 1
+  expected_hash=$(jq -er --arg sys "$host_system" '.hashes[$sys] | strings | select(test("^sha256-[A-Za-z0-9+/]{43}=$"))' "$manifest_file") || return 1
+
+  cache_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/jix-static-$version-$host_system"
+  bin_path="$cache_dir/jix"
+  if [[ -x $bin_path ]]; then
+    actual_hash=$(sri_sha256 "$bin_path" 2>/dev/null || true)
+    if [[ $actual_hash == "$expected_hash" ]]; then
+      printf '%s\n' "$bin_path"
+      return 0
+    fi
+  fi
+
+  mkdir -p "$cache_dir"
+  tmp_bin=$(mktemp "$cache_dir/.jix.XXXXXX")
+  url="${static_url%/}/jix/$version/bin/$host_system/jix"
+  if ! curl --fail --location --silent --show-error --retry 3 --connect-timeout 5 --max-time 60 --output "$tmp_bin" "$url"; then
+    rm -f -- "$tmp_bin"
+    return 1
+  fi
+
+  actual_hash=$(sri_sha256 "$tmp_bin") || {
+    rm -f -- "$tmp_bin"
+    return 1
+  }
+  if [[ $actual_hash != "$expected_hash" ]]; then
+    echo "jix-static hash mismatch for $url: expected $expected_hash, got $actual_hash" >&2
+    rm -f -- "$tmp_bin"
+    return 1
+  fi
+
+  chmod 755 "$tmp_bin"
+  mv -f -- "$tmp_bin" "$bin_path"
+  printf '%s\n' "$bin_path"
+}
+
 checksum=$(
   {
     printf '%s\n' "$system"
-    sha256sum "${recipe[@]}"
+    sha256_stream "${recipe[@]}"
     if [[ $tool == check-vale ]]; then
       # The wrapper embeds the tracked custom vocabulary.
       git ls-files --stage -- .github/styles/config
       git ls-files -z -- .github/styles/config | xargs -0 -r sha256sum
     fi
-  } | sha256sum
+  } | sha256_stream
 )
 key=${checksum%% *}
 object_key="tools/$tool/$system/$key.json"
@@ -84,6 +168,11 @@ read_pin() {
 }
 
 restore() {
+  if [[ $tool == jix ]]; then
+    if restore_jix_static; then
+      return 0
+    fi
+  fi
   local store_path
   store_path=$(read_pin) &&
     nix copy --from "$cache" "$store_path" >&2 &&

@@ -3,9 +3,11 @@ let
   pkgs = inputs.nixpkgs.legacyPackages.${system};
   finalOverlay = import ./final.nix pkgs pkgs;
   inherit (import ./hax.nix pkgs pkgs) hax;
+  mkG7cBinaryRelease = pkgs.callPackage ./mk-g7c-binary-release.nix { };
+  jix = pkgs.callPackage ../pkgs/cli/jix-static.nix { inherit mkG7cBinaryRelease; };
   flake = { inherit inputs; };
   updatePkgs = pkgs // {
-    inherit flake;
+    inherit flake jix;
     inherit (finalOverlay) _nix;
     inherit (import inputs.pog { inherit pkgs system; }) _ pog;
   };
@@ -23,7 +25,7 @@ in
     check_vale
     ci_cache
     ;
+  inherit jix;
   inherit (nixPog) nupdate;
   inherit (pkgs) skopeo;
-  iets = import ../pkgs/cli/iets.nix { inherit flake; inherit (pkgs) stdenv; };
 }

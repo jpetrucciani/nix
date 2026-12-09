@@ -13,13 +13,9 @@ For the complete list, browse [`pkgs/cli`](./).
 ### Developer Workflow
 
 - [concurrently.nix](./concurrently.nix): run multiple commands in parallel.
-- [iets.nix](./iets.nix): experimental Rust Nix evaluator from the [upstream flake](https://github.com/numtide/iets).
-  Home Manager installs `iets` and aliases `n` to it. On x86_64 Linux, try
-  `n eval --json path:.#packages.x86_64-linux.iets.version --timings` from this checkout.
-  Native iets commands require full flake attribute paths.
-  Package discovery includes it in `__j_custom`, so the existing CI build and cache steps cover it on Linux and macOS.
-  Iets currently requires local locked flakes and does not support import from derivation.
 - [jix/](./jix/): high-performance Rust Nix evaluator, flake CLI, and instant `direnv` engine with binary-cache hash parity, built-in profiler, semantic derivation diff, linter, LSP, and bundled `$out/share/jix-direnv/direnvrc`.
+  Home Manager installs `jix` and aliases `n` to it.
+- [jix-static.nix](./jix-static.nix): prebuilt PGO static binary release of `jix` hosted on `static.g7c.us` (`mkG7cBinaryRelease`, single-path closure on Linux with `jix-lsp`, `jix-comma`, shell completions, and `$out/share/jix-direnv/direnvrc`). Run `nix run .#jix-static.refreshScript` to sync hashes from `static.g7c.us/jix/latest`.
 - [kittybrowser.nix](./kittybrowser.nix) provides `kb`, a browser for terminals that support the kitty graphics protocol.
   Linux uses packaged Chromium by default. On macOS, install Google Chrome in `/Applications` or set `KB_CHROME`.
   On either platform, `KB_CHROME=/path/to/browser` selects a different browser.

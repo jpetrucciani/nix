@@ -322,7 +322,7 @@ rec {
     yaml="''${1:--}"
 
     json_to_nix() {
-      json="$1" ${final._nix}/bin/nix eval --raw --impure --expr \
+      json="$1" ${final.jix}/bin/jix eval --raw --impure --cache --expr \
         'with import ${final.pkgs.path} {}; lib.generators.toPretty {} (builtins.fromJSON (builtins.getEnv "json"))'
       printf '\n'
     }
@@ -379,8 +379,7 @@ rec {
       echo "caching $# builds"
       log_file="$(${final.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/nixcache.XXXXXX.log")"
       trap 'rm -f -- "$log_file"' EXIT
-      if ! ${final._nix}/bin/nix copy \
-        --refresh \
+      if ! ${final.jix}/bin/jix push \
         --to "$uri" \
         "''${files[@]}" >"$log_file" 2>&1; then
         cat "$log_file" >&2
@@ -439,7 +438,7 @@ rec {
       generic_update_args=()
       use_update_script=( --use-update-script )
       if generic_update_args_json=$(
-        ${final._nix}/bin/nix eval \
+        ${final.jix}/bin/jix eval \
           --json \
           --no-write-lock-file \
           --apply 'script:
@@ -812,13 +811,13 @@ rec {
       fi
       repo="$(${final.coreutils}/bin/realpath -e -- "$repo")"
 
-      upstream="$repo#pins.nixpkgs.legacyPackages.$system.$attribute.drvPath"
+      upstream="$repo#pins.nixpkgs.legacyPackages.$system.$attribute"
       if ${var.notEmpty "nixpkgs"}; then
-        upstream="github:NixOS/nixpkgs/$nixpkgs#legacyPackages.$system.$attribute.drvPath"
+        upstream="github:NixOS/nixpkgs/$nixpkgs#legacyPackages.$system.$attribute"
       fi
-      ${final.nvd}/bin/nvd diff \
-        "$(${final._nix}/bin/nix eval --raw --no-write-lock-file "$upstream")" \
-        "$(${final._nix}/bin/nix eval --raw --no-write-lock-file "$repo#legacyPackages.$system.$attribute.drvPath")"
+      ${final.jix}/bin/jix drv-diff \
+        "$upstream" \
+        "$repo#legacyPackages.$system.$attribute"
     '';
   };
 
@@ -863,7 +862,7 @@ rec {
       repo="$(${final.coreutils}/bin/realpath -e -- "$repo")"
 
       manifest=$(
-        ${final._nix}/bin/nix eval \
+        ${final.jix}/bin/jix eval \
           --json \
           --no-write-lock-file \
           "$repo#lib.overlayDelta.$system"
@@ -957,7 +956,7 @@ rec {
       repo="$(${final.coreutils}/bin/realpath -e -- "$repo")"
 
       manifest=$(
-        ${final._nix}/bin/nix eval \
+        ${final.jix}/bin/jix eval \
           --json \
           --no-write-lock-file \
           "$repo#lib.overlayDelta.$system"
@@ -969,7 +968,7 @@ rec {
           die "--all cannot be combined with explicit attributes"
         fi
         mapfile -t attributes < <(
-          ${final._nix}/bin/nix eval \
+          ${final.jix}/bin/jix eval \
             --json \
             --no-write-lock-file \
             --apply builtins.attrNames \
@@ -1002,7 +1001,7 @@ rec {
       if ${h.flag "dry_run"}; then
         build_args+=(--dry-run)
       fi
-      ${final._nix}/bin/nix build "''${build_args[@]}" "''${installables[@]}"
+      ${final.jix}/bin/jix build "''${build_args[@]}" "''${installables[@]}"
     '';
   };
 

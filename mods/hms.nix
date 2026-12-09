@@ -1,10 +1,18 @@
 # This overlay provides more packages and scripts for use in my setup. This is also used in my repo's modified comma, exposing the binaries and scripts in this overlay directly through comma.
 final: prev:
 let
-  inherit (final) coreutils diffutils git nix nvd machines;
+  inherit (final) coreutils diffutils git jix nix nvd machines;
   inherit (final.lib) listToAttrs;
   inherit (final.hax) writeBashBinChecked;
-  nbuild = "${nix}/bin/nix build --no-link --print-out-paths --extra-experimental-features nix-command --extra-experimental-features flakes";
+  nbuildFn = ''
+    nbuild() {
+      if [[ "''${HMS_USE_NIX:-}" == "1" ]]; then
+        ${nix}/bin/nix build --no-link --print-out-paths --extra-experimental-features nix-command --extra-experimental-features flakes "$@"
+      else
+        ${jix}/bin/jix build --no-link --print-out-paths --cache "$@"
+      fi
+    }
+  '';
   parseAction = ''
     set -euo pipefail
 
@@ -32,9 +40,10 @@ let
     esac
   '';
   nixosBody = hostExpr: ''
+    ${nbuildFn}
     current=/run/current-system
     host=${hostExpr}
-    toplevel="$(${nbuild} "$HOME/cfg#nixosConfigurations.$host.config.system.build.toplevel")"
+    toplevel="$(nbuild "$HOME/cfg#nixosConfigurations.$host.config.system.build.toplevel")"
 
     if [[ "$action" == "build" ]]; then
       printf '%s\n' "$toplevel"
@@ -60,9 +69,10 @@ let
     fi
   '';
   darwinBody = hostExpr: ''
+    ${nbuildFn}
     profile=/nix/var/nix/profiles/system
     host=${hostExpr}
-    toplevel="$(${nbuild} "$HOME/cfg#darwinConfigurations.$host.system")"
+    toplevel="$(nbuild "$HOME/cfg#darwinConfigurations.$host.system")"
 
     if [[ "$action" == "build" ]]; then
       printf '%s\n' "$toplevel"

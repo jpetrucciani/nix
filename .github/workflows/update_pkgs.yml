@@ -16,9 +16,15 @@ jobs:
       attrs: ${{ steps.packages.outputs.attrs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/jix-nixless
+          key: ${{ runner.os }}-jix-nixless-${{ hashFiles('flake.lock') }}
       - id: packages
-        run: echo "attrs=$(nix eval --json --no-write-lock-file .#lib.autoUpdatePackages.x86_64-linux)" >> "$GITHUB_OUTPUT"
+        run: |
+          jix_bin=$(bash .github/scripts/tool-cache.sh restore jix)
+          attrs=$(JIX_NO_NIX=1 JIX_CACHE_DIR="$HOME/.cache/jix-nixless" "$jix_bin" eval --json --no-write-lock-file --cache "path:$PWD#lib.autoUpdatePackages.x86_64-linux")
+          echo "attrs=$attrs" >> "$GITHUB_OUTPUT"
   update:
     needs: discover
     if: ${{ needs.discover.outputs.attrs != '[]' }}
