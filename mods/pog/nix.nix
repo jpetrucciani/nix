@@ -380,7 +380,8 @@ rec {
       echo "caching $# builds"
       log_file="$(${final.coreutils}/bin/mktemp "''${TMPDIR:-/tmp}/nixcache.XXXXXX.log")"
       trap 'rm -f -- "$log_file"' EXIT
-      if ! ${jix}/bin/jix push \
+      if ! ${final._nix}/bin/nix copy \
+        --refresh \
         --to "$uri" \
         "''${files[@]}" >"$log_file" 2>&1; then
         cat "$log_file" >&2

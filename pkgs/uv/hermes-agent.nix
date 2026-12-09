@@ -13,13 +13,13 @@
 }:
 let
   name = "hermes-agent";
-  version = "0.23.5";
+  version = "1.0.0";
 
   src = uv-nix.fetchGitHubWorkspace {
     owner = "NousResearch";
     repo = name;
     rev = "refs/tags/v${version}";
-    hash = "sha256-m+OPOynOphNSD8keZwUpqCQzkQEJYKDMbP1sWgY0NuI=";
+    hash = "sha256-DAvIGKmC5QLYesRq8jNy/gkuBkl+O+XkZoCOc0BXlRo=";
   };
 
   uvEnv = uv-nix.mkEnv {
@@ -56,7 +56,7 @@ let
     "skills"
     "optional-skills"
     "locales"
-    "optional-mcps"
+    "plugin-catalog"
   ];
 
   hermesSupportFiles = [
@@ -68,13 +68,14 @@ let
 
   installStamp = builtins.toJSON {
     schemaVersion = 2;
-    commit = "a428f5344f777ccafe389c79d5b09384abef1437";
+    commit = "2e0157dd930767521e3f9ed1a7f61a7b59a0576d";
     baseVersion = version;
     displayVersion = version;
     distance = 0;
     source = "nix";
     distribution = "nix";
     pmRuntime = toString pmRuntime;
+    pythonPath = [ "@HERMES_SITE_PACKAGES@" ];
     updateMechanism = "external";
     payload = "bootstrap";
     tag = "v${version}";
@@ -117,6 +118,10 @@ stdenv.mkDerivation {
     }
 
     for packagePath in ${src}/*; do
+      packageName="$(basename "$packagePath")"
+      case "$packageName" in
+        tests|evals) continue ;;
+      esac
       if [ -d "$packagePath" ] && [ -e "$packagePath/__init__.py" ]; then
         copy_source_dir "$packagePath"
       fi
@@ -124,6 +129,7 @@ stdenv.mkDerivation {
 
     for modulePath in ${src}/*.py; do
       moduleName="$(basename "$modulePath")"
+      [ "$moduleName" = "setup.py" ] && continue
       rm -f "$out/${site}/$moduleName"
       install -Dm644 "$modulePath" "$out/${site}/$moduleName"
     done
@@ -147,18 +153,22 @@ stdenv.mkDerivation {
       '        opus_path = ctypes.util.find_library("opus")' \
       '        opus_path = os.environ.get("HERMES_OPUS_LIBRARY") or ctypes.util.find_library("opus")'
     printf '%s\n' ${lib.escapeShellArg installStamp} > "$out/${site}/install-stamp.json"
-    cp ${uvEnv}/bin/hermes $out/bin/hermes
-    cp ${uvEnv}/bin/hermes-agent $out/bin/hermes-agent
-    wrapProgram $out/bin/hermes \
-      --prefix PATH : ${runtimePath} \
-      --prefix LD_LIBRARY_PATH : ${runtimeLibraryPath} \
-      --set-default HERMES_OPUS_LIBRARY ${opusLibPath} \
-      --prefix PYTHONPATH : $out/${site}
-    wrapProgram $out/bin/hermes-agent \
-      --prefix PATH : ${runtimePath} \
-      --prefix LD_LIBRARY_PATH : ${runtimeLibraryPath} \
-      --set-default HERMES_OPUS_LIBRARY ${opusLibPath} \
-      --prefix PYTHONPATH : $out/${site}
+    substituteInPlace "$out/${site}/install-stamp.json" \
+      --replace-fail '@HERMES_SITE_PACKAGES@' "$out/${site}"
+    for binName in hermes hermes-agent hermes-acp; do
+      cp "${uvEnv}/bin/$binName" "$out/bin/$binName"
+      wrapProgram "$out/bin/$binName" \
+        --prefix PATH : ${runtimePath} \
+        --prefix LD_LIBRARY_PATH : ${runtimeLibraryPath} \
+        --set-default HERMES_BIN "$out/bin/hermes" \
+        --set-default HERMES_NODE "${nodejs_22}/bin/node" \
+        --set-default HERMES_BUNDLED_SKILLS "$out/${site}/skills" \
+        --set-default HERMES_OPTIONAL_SKILLS "$out/${site}/optional-skills" \
+        --set-default HERMES_BUNDLED_PLUGINS "$out/${site}/plugins" \
+        --set-default HERMES_BUNDLED_LOCALES "$out/${site}/locales" \
+        --set-default HERMES_OPUS_LIBRARY ${opusLibPath} \
+        --prefix PYTHONPATH : $out/${site}
+    done
     runHook postInstall
   '';
 
@@ -168,7 +178,9 @@ stdenv.mkDerivation {
     export HOME="$TMPDIR/hermes-install-check"
     export HERMES_HOME="$HOME/.hermes"
     mkdir -p "$HOME"
+    $out/bin/hermes --version
     $out/bin/hermes pm status
+    $out/bin/hermes-acp --check
     runHook postInstallCheck
   '';
 

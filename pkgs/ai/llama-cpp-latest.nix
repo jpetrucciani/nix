@@ -8,7 +8,7 @@
 , refresh_llama-cpp_latest
 }:
 let
-  version = "12815";
+  version = "13093";
 in
 (llama-cpp.override {
   inherit cudaPackages cudaSupport;
@@ -20,7 +20,7 @@ in
     owner = "ggml-org";
     repo = "llama.cpp";
     tag = "b${version}";
-    hash = "sha256-8KLACn0QXUAndRjKPVAm5Fq8yACWRwHRZehK7NLyIKQ=";
+    hash = "sha256-OaQ7Spg6ULRK+8335Tjd8Ig2dY1zaQRf/VmWH6IrPsY=";
     leaveDotGit = true;
     postFetch = ''
       git -C "$out" rev-parse --short HEAD > $out/COMMIT
