@@ -323,8 +323,8 @@ rec {
     yaml="''${1:--}"
 
     json_to_nix() {
-      json="$1" ${final._nix}/bin/nix eval --raw --impure --expr \
-        'with import ${final.pkgs.path} {}; lib.generators.toPretty {} (builtins.fromJSON (builtins.getEnv "json"))'
+      json="$1" ${jix}/bin/jix eval --raw --impure --expr \
+        '(import ${final.pkgs.path}/lib).generators.toPretty {} (builtins.fromJSON (builtins.getEnv "json"))'
       printf '\n'
     }
 

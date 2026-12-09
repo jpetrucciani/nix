@@ -92,6 +92,8 @@ cache)
 
   if [[ $SYSTEM == "x86_64-linux" ]]; then
     bash .github/scripts/tool-cache.sh run ci_cache "${realized[@]}"
+  elif evaluator=$(restore_jix); then
+    "$evaluator" run --no-write-lock-file --cache ".#lib.ciTools.$SYSTEM.ci_cache" -- "${realized[@]}"
   else
     nix run --no-write-lock-file ".#lib.ciTools.$SYSTEM.ci_cache" -- "${realized[@]}"
   fi

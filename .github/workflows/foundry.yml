@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 120
     env:
       REGISTRIES_CONF: /tmp/containers/registries.conf
+      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     strategy:
       fail-fast: false
       matrix:
@@ -52,8 +53,10 @@ jobs:
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/jix
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
+          path: ${{ runner.temp }}/jix-cache
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
+          restore-keys: |
+            ${{ runner.os }}-jix-
       - name: skopeo fixes
         run: |
           mkdir -p /tmp/containers
@@ -61,12 +64,16 @@ jobs:
       - name: Resolve skopeo and image metadata
         id: meta
         run: |
+          jix_bin=$(bash .github/scripts/tool-cache.sh restore jix || true)
           if ! skopeo_bin=$(bash .github/scripts/tool-cache.sh restore skopeo); then
-            skopeo_out=$(nix build --no-link --no-write-lock-file --print-out-paths ".#lib.ciTools.x86_64-linux.skopeo^out")
+            if [[ -n "$jix_bin" && -x "$jix_bin" ]]; then
+              skopeo_out=$("$jix_bin" build --no-link --no-write-lock-file --print-out-paths --cache ".#lib.ciTools.x86_64-linux.skopeo.out")
+            else
+              skopeo_out=$(nix build --no-link --no-write-lock-file --print-out-paths ".#lib.ciTools.x86_64-linux.skopeo^out")
+            fi
             skopeo_bin="$skopeo_out/bin/skopeo"
           fi
-          jix_bin=""
-          if jix_bin=$(bash .github/scripts/tool-cache.sh restore jix); then
+          if [[ -n "$jix_bin" && -x "$jix_bin" ]]; then
             meta_json=$("$jix_bin" eval --impure --json --no-write-lock-file --cache --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")
           else
             meta_json=$(nix eval --impure --json --no-write-lock-file --apply 'img: { inherit (img) imageName imageTag; }' ".#foundry.${{ matrix.image }}")

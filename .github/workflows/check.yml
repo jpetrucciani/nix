@@ -12,15 +12,16 @@ jobs:
   eval:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/jix
-          key: ${{ runner.os }}-jix-check-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
+          path: ${{ runner.temp }}/jix-cache
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
           restore-keys: |
-            ${{ runner.os }}-jix-check-
             ${{ runner.os }}-jix-
       - name: Run flake check (--no-build)
         run: |
@@ -36,7 +37,7 @@ jobs:
           set -euo pipefail
           jix=$(bash .github/scripts/tool-cache.sh restore jix || true)
           if [[ -n "$jix" && -x "$jix" ]]; then
-            "$jix" build --no-link --no-write-lock-file --print-build-logs \
+            "$jix" build --no-link --no-write-lock-file --print-build-logs --cache \
               .#checks.x86_64-linux.check-nixup \
               .#checks.x86_64-linux.check-pog-scripts \
               .#checks.x86_64-linux.module-options-nixos \

@@ -105,6 +105,7 @@ jobs:
       SYSTEM: x86_64-linux
       SHARD: ${{ matrix.shard }}
       TOTAL: ${{ matrix.total }}
+      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
@@ -116,8 +117,10 @@ jobs:
       - name: Cache jix L1.5 bytecode cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/jix
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
+          path: ${{ runner.temp }}/jix-cache
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
+          restore-keys: |
+            ${{ runner.os }}-jix-
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
         run: bash .github/scripts/build-shard.sh preflight
@@ -147,6 +150,7 @@ jobs:
       SYSTEM: aarch64-darwin
       SHARD: ${{ matrix.shard }}
       TOTAL: ${{ matrix.total }}
+      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
@@ -158,8 +162,10 @@ jobs:
       - name: Cache jix L1.5 bytecode cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/jix
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
+          path: ${{ runner.temp }}/jix-cache
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
+          restore-keys: |
+            ${{ runner.os }}-jix-
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
         run: bash .github/scripts/build-shard.sh preflight

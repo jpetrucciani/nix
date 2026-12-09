@@ -26,13 +26,16 @@ jobs:
     timeout-minutes: 90
     env:
       HOST: ${{ inputs.host || 'neptune' }}
+      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/jix
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock') }}
+          path: ${{ runner.temp }}/jix-cache
+          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
+          restore-keys: |
+            ${{ runner.os }}-jix-
       - name: Build NixOS host closure
         run: |
           if jix_bin=$(bash .github/scripts/tool-cache.sh restore jix); then

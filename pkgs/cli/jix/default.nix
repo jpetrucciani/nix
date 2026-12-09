@@ -15,17 +15,17 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "jix";
-  version = "0.2.9";
+  version = "0.2.10";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "jix";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-7xcU1BFO4d0BhVzwL/KChQ4zl1cHkbRpq8SGSxiWEak=";
+    hash = "sha256-avVFogIJtmkfFXXUwv6qGY7xJltVVaAWpZMaAwe0YYM=";
   };
 
-  cargoHash = "sha256-y0lMmiT2RECJWmRWt220y0Wg9OI1gT1knE8O+4pD1J4=";
+  cargoHash = "sha256-T3i9ADbtC4Lddo1w5a1AezMpAqDv/hyKZjd6B5sw8/0=";
 
   cargoBuildFlags = [
     "-p"

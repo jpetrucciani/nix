@@ -197,7 +197,11 @@ run)
     exec "$executable" "$@"
   fi
   echo "Using the checkout's $tool for $key"
-  exec nix --show-trace run --no-write-lock-file ".#${fallback:-$target}" -- "$@"
+  run_target="${fallback:-$target}"
+  if [[ $tool != jix && $run_target != *^* ]] && jix_bin=$(restore_jix_static 2>/dev/null); then
+    exec "$jix_bin" --show-trace run --no-write-lock-file --cache ".#$run_target" -- "$@"
+  fi
+  exec nix --show-trace run --no-write-lock-file ".#$run_target" -- "$@"
   ;;
 publish)
   pin=$(read_pin || true)
@@ -213,7 +217,11 @@ publish)
 
   work_dir=$(mktemp -d)
   trap 'rm -rf -- "$work_dir"' EXIT
-  store_path=$(nix build --no-write-lock-file --out-link "$work_dir/result" --print-out-paths ".#$target")
+  if [[ $target != *^* ]] && jix_bin=$(restore_jix_static 2>/dev/null); then
+    store_path=$("$jix_bin" build --no-write-lock-file --out-link "$work_dir/result" --print-out-paths --cache ".#$target")
+  else
+    store_path=$(nix build --no-write-lock-file --out-link "$work_dir/result" --print-out-paths ".#$target")
+  fi
   if [[ -n $pin && $pin != "$store_path" ]]; then
     echo "The published $tool path differs for recipe key $key" >&2
     exit 1
@@ -224,6 +232,8 @@ publish)
   fi
   if ci_cache_bin=$(bash "$0" restore ci_cache 2>/dev/null); then
     CI_ARCHIVE_FLAKE=false "$ci_cache_bin" "$store_path"
+  elif jix_bin=$(restore_jix_static 2>/dev/null); then
+    CI_ARCHIVE_FLAKE=false "$jix_bin" run --no-write-lock-file --cache ".#lib.ciTools.$system.ci_cache" -- "$store_path"
   else
     CI_ARCHIVE_FLAKE=false nix run --no-write-lock-file ".#lib.ciTools.$system.ci_cache" -- "$store_path"
   fi
