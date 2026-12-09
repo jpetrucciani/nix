@@ -32,8 +32,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -53,6 +51,7 @@ jobs:
           done
           exit "$failed"
         env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
           POG_URI: ${{ secrets.POG_URI }}
           PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}
           S3_CREDS: ${{ secrets.S3_CREDS }}

@@ -26,7 +26,6 @@ jobs:
     timeout-minutes: 90
     env:
       HOST: ${{ inputs.host || 'neptune' }}
-      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
@@ -37,6 +36,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-jix-
       - name: Build NixOS host closure
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: |
           if jix_bin=$(bash .github/scripts/tool-cache.sh restore jix); then
             echo "Using cached jix for host build"

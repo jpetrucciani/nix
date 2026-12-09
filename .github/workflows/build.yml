@@ -105,7 +105,6 @@ jobs:
       SYSTEM: x86_64-linux
       SHARD: ${{ matrix.shard }}
       TOTAL: ${{ matrix.total }}
-      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
@@ -123,14 +122,21 @@ jobs:
             ${{ runner.os }}-jix-
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: bash .github/scripts/build-shard.sh preflight
       - name: Select shard targets
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: bash .github/scripts/build-shard.sh select
       - name: Build shard targets
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: bash .github/scripts/build-shard.sh build
       - name: Cache realized outputs
         if: ${{ always() && github.event_name != 'pull_request' }}
         env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
           CI_ARCHIVE_FLAKE: ${{ matrix.archive == true && 'true' || 'false' }}
           POG_URI: ${{ secrets.POG_URI }}
           PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}
@@ -150,7 +156,6 @@ jobs:
       SYSTEM: aarch64-darwin
       SHARD: ${{ matrix.shard }}
       TOTAL: ${{ matrix.total }}
-      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
@@ -168,14 +173,21 @@ jobs:
             ${{ runner.os }}-jix-
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: bash .github/scripts/build-shard.sh preflight
       - name: Select shard targets
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: bash .github/scripts/build-shard.sh select
       - name: Build shard targets
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: bash .github/scripts/build-shard.sh build
       - name: Cache realized outputs
         if: ${{ always() && github.event_name != 'pull_request' }}
         env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
           CI_ARCHIVE_FLAKE: 'false'
           POG_URI: ${{ secrets.POG_URI }}
           PRIVKEY: ${{ secrets.G7C_CACHE_PRIVATE_KEY }}

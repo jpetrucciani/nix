@@ -12,8 +12,6 @@ jobs:
   eval:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
@@ -24,6 +22,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-jix-
       - name: Run flake check (--no-build)
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: |
           set -euo pipefail
           jix=$(bash .github/scripts/tool-cache.sh restore jix || true)
@@ -33,6 +33,8 @@ jobs:
             nix --show-trace flake check --no-build --no-write-lock-file
           fi
       - name: Run fast flake checks
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: |
           set -euo pipefail
           jix=$(bash .github/scripts/tool-cache.sh restore jix || true)

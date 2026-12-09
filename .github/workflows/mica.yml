@@ -35,7 +35,6 @@ jobs:
       AWS_REGION: auto
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -47,6 +46,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-jix-
       - name: build index.db
+        env:
+          JIX_CACHE_DIR: ${{ runner.temp }}/jix-cache
         run: |
           set -euo pipefail
           jix=$(bash .github/scripts/tool-cache.sh restore jix || true)
