@@ -1,17 +1,17 @@
 {
   "artifacts": {
     "aarch64-darwin": {
-      "name": "jetmux-0.1.10-macos-arm64.tar.gz",
-      "sha256": "sha256-QiGgxyZWiq51/lkcMBV8OtGJKOY0YuE3cETU2H+YXGE="
+      "name": "jetmux-0.1.11-macos-arm64.tar.gz",
+      "sha256": "sha256-yRZaegpVp6L33EsyVt++GM8Rem65HPw9d/D5r+Ha330="
     },
     "aarch64-linux": {
-      "name": "jetmux-0.1.10-linux-aarch64.tar.gz",
-      "sha256": "sha256-7Yk24e7Xh17zwxIV6GkDrm6RB09jOoneDExtu2377yw="
+      "name": "jetmux-0.1.11-linux-aarch64.tar.gz",
+      "sha256": "sha256-OpsRJZ1ovw958V8ml7IYikLlX2qe1wvWNMdYNvlb1z8="
     },
     "x86_64-linux": {
-      "name": "jetmux-0.1.10-linux-x86_64.tar.gz",
-      "sha256": "sha256-Pg1Oe6o+nDTYIGlR+SeS7+LRB2OEN3rMRCW4DUK2v4s="
+      "name": "jetmux-0.1.11-linux-x86_64.tar.gz",
+      "sha256": "sha256-3txkanf2WSF4DD5ptz2nZGfY2lgFT+nZNfrlXtX20uw="
     }
   },
-  "version": "0.1.10"
+  "version": "0.1.11"
 }
