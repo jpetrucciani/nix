@@ -1,0 +1,11 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -201,6 +201,7 @@
+  * @return NULL.
+  */
+ void * main_check_latest_version_thread(void *arg) {
++	return NULL;
+ 	set_thread_name("CheckLatestVers");
+ 	// Fetch the latest version information
+ 	char * latest_version = main_check_latest_version();

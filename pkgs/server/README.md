@@ -59,6 +59,10 @@ Run `nix run .#pogocache.updateScript` to refresh the pinned static Linux and ma
 
 Pinned release version and platform archive metadata consumed by the package.
 
+### [proxysql-2/](./proxysql-2/)
+
+[ProxySQL](https://github.com/sysown/proxysql) is a high-performance MySQL proxy (2.x series, vendored after nixpkgs removal).
+
 ### [rdpgw.nix](./rdpgw.nix)
 
 [rdpgw](https://github.com/bolkedebruin/rdpgw) is a Remote Desktop Gateway in Go for deploying on Linux/BSD/Kubernetes

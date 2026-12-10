@@ -39,8 +39,8 @@ in
             description = "data directory for proxysql instance";
           };
           package = mkOption {
-            default = pkgs.proxysql;
-            defaultText = literalExpression "pkgs.proxysql";
+            default = pkgs.proxysql-2;
+            defaultText = literalExpression "pkgs.proxysql-2";
             type = package;
             description = "proxysql package to use";
           };
