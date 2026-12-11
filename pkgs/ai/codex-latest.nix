@@ -7,8 +7,8 @@
 , stdenv
 }:
 let
-  version = "0.177.0";
-  buildCommit = "bc9a4ef2a0554de1e1f8f31733098cf4879efcab";
+  version = "0.177.3";
+  buildCommit = "58a34cdec07973026e933ce8ee6d436df11d22b9";
   v8Version = "152.2.0";
   v8ReleaseBase = "https://github.com/openai/codex/releases/download/rusty-v8-v${v8Version}";
   v8ArchiveHashes = {
@@ -31,7 +31,7 @@ let
     owner = "openai";
     repo = "codex";
     tag = "rust-v${version}";
-    hash = "sha256-BcqN0mrdm6uI1cOA4E0oHh6pIIMkBprWISr+r2UbDCA=";
+    hash = "sha256-+F6+o65JDjYEDPFZ0GNbDdnQuarpK1mVULhpjVS+3P0=";
   };
   librustyV8 = fetchurl {
     name = "librusty_v8-${v8Version}";
