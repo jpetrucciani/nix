@@ -1,4 +1,10 @@
 { config, lib, pkgs, ... }:
+let
+  jix =
+    if (pkgs ? jix-static) && lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.jix-static
+    then pkgs.jix-static
+    else pkgs.jix;
+in
 {
   environment.systemPackages = with pkgs; [
     aq
@@ -21,7 +27,7 @@
   system.activationScripts = {
     system-diff.text = lib.mkDefault ''
       if [ -e /run/current-system ]; then
-        ${lib.getExe pkgs.nvd} --color=always diff /run/current-system "$systemConfig"
+        ${lib.getExe jix} diff-closures /run/current-system "$systemConfig"
       fi
     '';
     preActivation.text = lib.mkBefore config.system.activationScripts.system-diff.text;

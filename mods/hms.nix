@@ -1,50 +1,135 @@
 # This overlay provides more packages and scripts for use in my setup. This is also used in my repo's modified comma, exposing the binaries and scripts in this overlay directly through comma.
 final: prev:
 let
-  inherit (final) coreutils diffutils git nix nvd machines;
-  jix = final.jix-static or final.jix;
+  inherit (final) coreutils diffutils git nix machines pog;
+  jix =
+    if (final ? jix-static) && final.lib.meta.availableOn final.stdenv.hostPlatform final.jix-static
+    then final.jix-static
+    else final.jix;
   inherit (final.lib) listToAttrs;
-  inherit (final.hax) writeBashBinChecked;
-  nbuildFn = ''
+
+  commonFlags = [
+    {
+      name = "build";
+      short = "b";
+      bool = true;
+      description = "build the system configuration and print its store path without activating";
+    }
+    {
+      name = "diff";
+      short = "d";
+      bool = true;
+      description = "build and show closure and activation changes without applying";
+    }
+    {
+      name = "switch";
+      short = "s";
+      bool = true;
+      description = "build, diff, update profile, and activate the configuration (default)";
+    }
+    {
+      name = "tui";
+      short = "t";
+      bool = true;
+      description = "open jix diff-closures --tui after building (implies --diff)";
+    }
+    {
+      name = "force";
+      short = "f";
+      bool = true;
+      envVar = "POG_FORCE";
+      description = "force activation even when the system closure is unchanged";
+    }
+    {
+      name = "boot-only";
+      short = "";
+      bool = true;
+      envVar = "POG_BOOT_ONLY";
+      description = "on NixOS, install for next boot instead of switching immediately";
+    }
+    {
+      name = "use-nix";
+      short = "";
+      bool = true;
+      envVar = "HMS_USE_NIX";
+      description = "build with nix instead of jix";
+    }
+  ];
+
+  hmsFlags = commonFlags ++ [
+    {
+      name = "host";
+      short = "H";
+      description = "target host name (defaults to machine-name)";
+    }
+    {
+      name = "pull";
+      short = "p";
+      bool = true;
+      description = "pull origin main before building (default for switch)";
+    }
+    {
+      name = "no-pull";
+      short = "";
+      bool = true;
+      description = "skip pulling origin main before building";
+    }
+  ];
+
+  resolveAction = h: ''
+    action=""
+    set_action() {
+      if [ -n "$action" ] && [ "$action" != "$1" ]; then
+        die "conflicting actions: '$action' and '$1'" 2
+      fi
+      action="$1"
+    }
+    if ${h.flag "build"}; then
+      set_action build
+    fi
+    if ${h.flag "diff"}; then
+      set_action diff
+    fi
+    if ${h.flag "switch"}; then
+      set_action switch
+    fi
+    if [ "$#" -gt 1 ]; then
+      die "unexpected extra arguments: $*" 2
+    fi
+    if [ "$#" -eq 1 ]; then
+      case "$1" in
+        build | diff | switch)
+          set_action "$1"
+          ;;
+        *)
+          die "unknown action: $1 (expected build, diff, or switch)" 2
+          ;;
+      esac
+    fi
+    if [ -z "$action" ]; then
+      if ${h.flag "tui"}; then
+        action="diff"
+      else
+        action="switch"
+      fi
+    fi
+  '';
+
+  nbuildFn = h: ''
     nbuild() {
-      if [[ "''${HMS_USE_NIX:-}" == "1" ]]; then
+      if ${h.flag "use_nix"}; then
         ${nix}/bin/nix build --no-link --print-out-paths --extra-experimental-features nix-command --extra-experimental-features flakes "$@"
       else
         ${jix}/bin/jix build --no-link --print-out-paths --cache "$@"
       fi
     }
   '';
-  parseAction = ''
-    set -euo pipefail
 
-    usage() {
-      printf 'Usage: %s [build|diff|switch]\n' "$0"
-    }
-
-    if [[ "$#" -gt 1 ]]; then
-      usage >&2
-      exit 2
-    fi
-
-    action="''${1:-switch}"
-    case "$action" in
-      build | diff | switch) ;;
-      -h | --help | help)
-        usage
-        exit 0
-        ;;
-      *)
-        printf 'unknown action: %s\n' "$action" >&2
-        usage >&2
-        exit 2
-        ;;
-    esac
-  '';
-  nixosBody = hostExpr: ''
-    ${nbuildFn}
+  nixosBody = h: hostExpr: ''
+    ${nbuildFn h}
     current=/run/current-system
-    host=${hostExpr}
-    toplevel="$(nbuild "$HOME/cfg#nixosConfigurations.$host.config.system.build.toplevel")"
+    target_host=${hostExpr}
+    toplevel="$(nbuild "$HOME/cfg#nixosConfigurations.$target_host.config.system.build.toplevel")"
 
     if [[ "$action" == "build" ]]; then
       printf '%s\n' "$toplevel"
@@ -52,28 +137,32 @@ let
     fi
 
     if [[ "$action" == "diff" ]]; then
+      if ${h.flag "tui"}; then
+        exec ${jix}/bin/jix diff-closures --tui "$current" "$toplevel"
+      fi
       printf 'System closure changes:\n'
-      ${nvd}/bin/nvd diff "$current" "$toplevel"
+      ${jix}/bin/jix diff-closures "$current" "$toplevel"
       printf '\nSystemd activation plan:\n'
       sudo "$toplevel"/bin/switch-to-configuration dry-activate
       exit 0
     fi
 
     switch_action=switch
-    if [[ "''${POG_BOOT_ONLY:-}" == "1" ]]; then
+    if ${h.flag "boot_only"}; then
       switch_action=boot
     fi
-    if [[ $(${coreutils}/bin/realpath "$current") != "$toplevel" || "''${POG_FORCE:-}" == "1" ]]; then
-      ${nvd}/bin/nvd diff "$current" "$toplevel"
+    if [[ $(${coreutils}/bin/realpath "$current") != "$toplevel" ]] || ${h.flag "force"}; then
+      ${jix}/bin/jix diff-closures "$current" "$toplevel"
       sudo ${nix}/bin/nix-env -p /nix/var/nix/profiles/system --set "$toplevel"
       sudo "$toplevel"/bin/switch-to-configuration "$switch_action"
     fi
   '';
-  darwinBody = hostExpr: ''
-    ${nbuildFn}
+
+  darwinBody = h: hostExpr: ''
+    ${nbuildFn h}
     profile=/nix/var/nix/profiles/system
-    host=${hostExpr}
-    toplevel="$(nbuild "$HOME/cfg#darwinConfigurations.$host.system")"
+    target_host=${hostExpr}
+    toplevel="$(nbuild "$HOME/cfg#darwinConfigurations.$target_host.system")"
 
     if [[ "$action" == "build" ]]; then
       printf '%s\n' "$toplevel"
@@ -81,8 +170,11 @@ let
     fi
 
     if [[ "$action" == "diff" ]]; then
+      if ${h.flag "tui"}; then
+        exec ${jix}/bin/jix diff-closures --tui "$profile" "$toplevel"
+      fi
       printf 'System closure changes:\n'
-      ${nvd}/bin/nvd diff "$profile" "$toplevel"
+      ${jix}/bin/jix diff-closures "$profile" "$toplevel"
 
       printf '\nLaunchd service definition changes:\n'
       launchd_changed=0
@@ -103,69 +195,57 @@ let
       exit 0
     fi
 
-    if [[ $(${coreutils}/bin/realpath "$profile") != "$toplevel" || "''${POG_FORCE:-}" == "1" ]]; then
-      ${nvd}/bin/nvd diff "$profile" "$toplevel"
+    if [[ $(${coreutils}/bin/realpath "$profile") != "$toplevel" ]] || ${h.flag "force"}; then
+      ${jix}/bin/jix diff-closures "$profile" "$toplevel"
       sudo -H ${nix}/bin/nix-env -p "$profile" --set "$toplevel"
       sudo "$toplevel"/activate
     fi
   '';
-  _nixos-switch = host: writeBashBinChecked "switch" ''
-    ${parseAction}
-    ${nixosBody ''"${host}"''}
-  '';
-  _darwin-switch = host: writeBashBinChecked "switch" ''
-    ${parseAction}
-    ${darwinBody ''"${host}"''}
-  '';
-  hmsBody =
+
+  mkSwitch = bodyFn: host: pog {
+    name = "switch";
+    description = "build, diff, or switch the ${host} system configuration";
+    arguments = [{ name = "action"; }];
+    argumentCompletion = ''printf '%s\n' build diff switch'';
+    strict = true;
+    flags = commonFlags;
+    exclusiveFlags = [ [ "build" "diff" "switch" ] ];
+    script = h: ''
+      ${resolveAction h}
+      ${bodyFn h ''"${host}"''}
+    '';
+  };
+
+  _nixos-switch = mkSwitch nixosBody;
+  _darwin-switch = mkSwitch darwinBody;
+
+  hmsBody = h:
     if final.stdenv.hostPlatform.isDarwin
-    then darwinBody ''"$(machine-name)"''
-    else nixosBody ''"$(machine-name)"'';
+    then darwinBody h ''"''${host:-$(machine-name)}"''
+    else nixosBody h ''"''${host:-$(machine-name)}"'';
 in
 {
   hmx = (listToAttrs (map (name: { inherit name; value = _nixos-switch name; }) machines.nixos)) //
     (listToAttrs (map (name: { inherit name; value = _darwin-switch name; }) machines.darwin));
-  hms = writeBashBinChecked "hms" ''
-    set -euo pipefail
+  hms = pog {
+    name = "hms";
+    description = "build, diff, or switch the current machine from ~/cfg";
+    arguments = [{ name = "action"; }];
+    argumentCompletion = ''printf '%s\n' build diff switch'';
+    strict = true;
+    flags = hmsFlags;
+    exclusiveFlags = [
+      [ "build" "diff" "switch" ]
+      [ "pull" "no-pull" ]
+    ];
+    script = h: ''
+      ${resolveAction h}
 
-    usage() {
-      printf 'Usage: %s [--pull|--no-pull] [build|diff|switch]\n' "$0"
-    }
+      if ${h.flag "pull"} || { ! ${h.flag "no_pull"} && [[ "$action" == "switch" ]]; }; then
+        ${git}/bin/git -C "$HOME/cfg" pull origin main
+      fi
 
-    pull_mode="auto"
-    action=""
-    for arg in "$@"; do
-      case "$arg" in
-        --pull)
-          pull_mode="always"
-          ;;
-        --no-pull)
-          pull_mode="never"
-          ;;
-        build | diff | switch)
-          if [[ -n "$action" ]]; then
-            usage >&2
-            exit 2
-          fi
-          action="$arg"
-          ;;
-        -h | --help | help)
-          usage
-          exit 0
-          ;;
-        *)
-          printf 'unknown argument: %s\n' "$arg" >&2
-          usage >&2
-          exit 2
-          ;;
-      esac
-    done
-    action="''${action:-switch}"
-
-    if [[ "$pull_mode" == "always" || ("$pull_mode" == "auto" && "$action" == "switch") ]]; then
-      ${git}/bin/git -C "$HOME/cfg" pull origin main
-    fi
-
-    ${hmsBody}
-  '';
+      ${hmsBody h}
+    '';
+  };
 }

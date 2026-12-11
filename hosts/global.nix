@@ -1,4 +1,10 @@
-{ config, lib, pkgs, ... }:
+{ lib, pkgs, ... }:
+let
+  jix =
+    if (pkgs ? jix-static) && lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.jix-static
+    then pkgs.jix-static
+    else pkgs.jix;
+in
 {
   environment.systemPackages = with pkgs; [
     aq
@@ -28,7 +34,7 @@
     supportsDryActivation = lib.mkDefault true;
     text = lib.mkDefault ''
       if [ -e /run/current-system ]; then
-        PATH=${lib.makeBinPath [ config.nix.package ]}:$PATH ${lib.getExe pkgs.nvd} --color=always diff /run/current-system "$systemConfig"
+        ${lib.getExe jix} diff-closures /run/current-system "$systemConfig"
       fi
     '';
   };

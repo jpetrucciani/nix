@@ -18,16 +18,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - name: Update flake.lock
         run: |
           set -euo pipefail
-          jix=$(bash .github/scripts/tool-cache.sh restore jix || true)
-          if [[ -n "$jix" && -x "$jix" ]]; then
-            "$jix" flake update
-          else
-            nix flake update
-          fi
+          jix=$(bash .github/scripts/tool-cache.sh restore jix)
+          "$jix" flake update --native
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         id: pr
         with:
