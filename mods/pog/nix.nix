@@ -396,7 +396,13 @@ rec {
     name = "nupdate";
     arguments = [{ name = "attribute"; }];
     description = "my lazy helper function to update an attribute in my nix repo";
+    beforeExit = ''
+      if [ -n "''${nupdate_commit_msg_tmp:-}" ] && [ -f "$nupdate_commit_msg_tmp" ]; then
+        ${final.coreutils}/bin/rm -f -- "$nupdate_commit_msg_tmp"
+      fi
+    '';
     script = ''
+      nupdate_commit_msg_tmp=""
       if (( $# == 0 )); then
         echo "nupdate: no attribute specified" >&2
         exit 2
@@ -405,7 +411,10 @@ rec {
       shift
 
       system=${lib.escapeShellArg final.stdenv.hostPlatform.system}
+      want_commit=0
+      user_commit_msg_file=""
       forwarded_args=()
+      forwarded_args_no_commit=()
       while (( $# > 0 )); do
         case "$1" in
           --system)
@@ -415,15 +424,39 @@ rec {
             fi
             system=$2
             forwarded_args+=( "$1" "$2" )
+            forwarded_args_no_commit+=( "$1" "$2" )
             shift 2
             ;;
           --system=*)
             system="''${1#--system=}"
             forwarded_args+=( "$1" )
+            forwarded_args_no_commit+=( "$1" )
+            shift
+            ;;
+          --commit)
+            want_commit=1
+            forwarded_args+=( "$1" )
+            shift
+            ;;
+          --write-commit-message)
+            if (( $# < 2 )); then
+              echo "nupdate: --write-commit-message requires a value" >&2
+              exit 2
+            fi
+            user_commit_msg_file=$2
+            forwarded_args+=( "$1" "$2" )
+            forwarded_args_no_commit+=( "$1" "$2" )
+            shift 2
+            ;;
+          --write-commit-message=*)
+            user_commit_msg_file="''${1#--write-commit-message=}"
+            forwarded_args+=( "$1" )
+            forwarded_args_no_commit+=( "$1" )
             shift
             ;;
           *)
             forwarded_args+=( "$1" )
+            forwarded_args_no_commit+=( "$1" )
             shift
             ;;
         esac
@@ -468,16 +501,92 @@ rec {
         use_update_script=()
       fi
 
-      # nix-update imports <nixpkgs> when it runs a flake updateScript.
-      NIX_PATH=${lib.escapeShellArg "nixpkgs=${final.flake.inputs.nixpkgs.outPath}"} \
-        UPDATE_NIX_ATTR_PATH="$attribute" \
-        ${final.nix-update}/bin/nix-update \
-        --build \
-        --flake \
-        "''${use_update_script[@]}" \
-        "''${generic_update_args[@]}" \
-        "''${attribute_args[@]}" \
-        "''${forwarded_args[@]}"
+      commit_targets=()
+      if (( want_commit == 1 )); then
+        if commit_targets_json=$(
+          ${jix}/bin/jix eval \
+            --json \
+            --no-write-lock-file \
+            --apply 'pkg:
+              let
+                refreshScript = pkg.refreshScript or null;
+                updateScript = pkg.updateScript or null;
+              in
+              if pkg ? updateCommitPaths then
+                pkg.updateCommitPaths
+              else if builtins.isAttrs refreshScript && refreshScript ? refreshTargets then
+                refreshScript.refreshTargets
+              else if builtins.isAttrs updateScript && updateScript ? refreshTargets then
+                updateScript.refreshTargets
+              else
+                null' \
+            ".#$attribute" \
+            2>/dev/null
+        ) && [ "$commit_targets_json" != "null" ]; then
+          mapfile -d "" -t commit_targets < <(
+            ${final.jq}/bin/jq --join-output '.[] | ., "\u0000"' <<<"$commit_targets_json"
+          )
+        fi
+      fi
+
+      if (( want_commit == 1 && ''${#commit_targets[@]} > 1 )); then
+        git_root=$(${final.git}/bin/git rev-parse --show-toplevel) || exit $?
+        if [ -n "$user_commit_msg_file" ]; then
+          commit_msg_file=$user_commit_msg_file
+          write_msg_args=()
+        else
+          nupdate_commit_msg_tmp=$(${final.coreutils}/bin/mktemp) || exit $?
+          commit_msg_file=$nupdate_commit_msg_tmp
+          write_msg_args=( --write-commit-message "$commit_msg_file" )
+        fi
+
+        # nix-update imports <nixpkgs> when it runs a flake updateScript.
+        NIX_PATH=${lib.escapeShellArg "nixpkgs=${final.flake.inputs.nixpkgs.outPath}"} \
+          UPDATE_NIX_ATTR_PATH="$attribute" \
+          ${final.nix-update}/bin/nix-update \
+          --build \
+          --flake \
+          "''${use_update_script[@]}" \
+          "''${generic_update_args[@]}" \
+          "''${attribute_args[@]}" \
+          "''${forwarded_args_no_commit[@]}" \
+          "''${write_msg_args[@]}" || exit $?
+
+        changed_targets=()
+        for target in "''${commit_targets[@]}"; do
+          if ! ${final.git}/bin/git -C "$git_root" diff --quiet -- "$target" \
+            || ! ${final.git}/bin/git -C "$git_root" diff --cached --quiet -- "$target"; then
+            changed_targets+=( "$target" )
+          fi
+        done
+
+        if (( ''${#changed_targets[@]} == 0 )); then
+          exit 0
+        fi
+
+        if [ -s "$commit_msg_file" ]; then
+          ${final.git}/bin/git -C "$git_root" commit \
+            --verbose \
+            --file "$commit_msg_file" \
+            -- "''${changed_targets[@]}" || exit $?
+        else
+          ${final.git}/bin/git -C "$git_root" commit \
+            --verbose \
+            --message "$attribute: refresh" \
+            -- "''${changed_targets[@]}" || exit $?
+        fi
+      else
+        # nix-update imports <nixpkgs> when it runs a flake updateScript.
+        NIX_PATH=${lib.escapeShellArg "nixpkgs=${final.flake.inputs.nixpkgs.outPath}"} \
+          UPDATE_NIX_ATTR_PATH="$attribute" \
+          ${final.nix-update}/bin/nix-update \
+          --build \
+          --flake \
+          "''${use_update_script[@]}" \
+          "''${generic_update_args[@]}" \
+          "''${attribute_args[@]}" \
+          "''${forwarded_args[@]}"
+      fi
     '';
   };
 

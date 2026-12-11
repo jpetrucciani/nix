@@ -12,20 +12,24 @@ let
   canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
   llvmPkg = rustc.llvmPackages.llvm or llvmPackages.llvm;
   rustTarget = stdenv.hostPlatform.rust.rustcTargetSpec;
+  pgoTrain = builtins.path {
+    name = "jix-pgo-train.nix";
+    path = ./pgo-train.nix;
+  };
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "jix";
-  version = "0.3.9";
+  version = "0.4.0";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "jix";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-r4Qv7I0SCgffluBzzTDQk9gAgV0vW0SrtzQ6S5xNhpU=";
+    hash = "sha256-52NucqHfGzPmL7v7rkGiDMfqHLDf5fWg3PlSpLNcYys=";
   };
 
-  cargoHash = "sha256-7uxzg5RoBsUBtxcSssnfROLhZcHEXTj0bTXbGqMstqY=";
+  cargoHash = "sha256-OMkPGLIYEcz5lT5rD4Zkdmp5OfYKgwtb2y2FqeAe9SE=";
 
   cargoBuildFlags = [
     "-p"
@@ -55,10 +59,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     echo "PGO stage 2: collecting profiles on pure-Nix workload..."
     for run in 1 2 3; do
       LLVM_PROFILE_FILE="$pgoDir/jix-''${run}-%p-%m.profraw" \
-        "$pgoBin" eval --json "${./pgo-train.nix}" > /dev/null
+        "$pgoBin" eval --json "${pgoTrain}" > /dev/null
     done
     LLVM_PROFILE_FILE="$pgoDir/jix-strict-%p-%m.profraw" \
-      "$pgoBin" eval --strict "${./pgo-train.nix}" > /dev/null
+      "$pgoBin" eval --strict "${pgoTrain}" > /dev/null
     LLVM_PROFILE_FILE="$pgoDir/jix-fold-%p-%m.profraw" \
       "$pgoBin" eval --expr "builtins.foldl' (a: b: a + b) 0 (builtins.genList (i: i * 3 + 1) 10000)" > /dev/null
 

@@ -50,7 +50,7 @@ let
     let
       allTargets = [ target ] ++ extraTargets;
     in
-    pog {
+    (pog {
       inherit name description;
       strict = true;
       flags = flags ++ [ repoFlag ];
@@ -140,7 +140,12 @@ let
           local attribute="$1"
           local version="$2"
           local source_update_file="''${3:-$update_file}"
-          ${final.nix-update}/bin/nix-update \
+          # Clear flake env vars injected by an outer `nix-update --flake --use-update-script`
+          # so the inner `--file` invocation does not evaluate packages.nix as a flake.
+          ${final.coreutils}/bin/env \
+            -u UPDATE_NIX_FLAKE \
+            -u UPDATE_NIX_ATTR_PATH \
+            ${final.nix-update}/bin/nix-update \
             --file "$source_update_file" \
             --override-filename "$target_file" \
             --src-only \
@@ -151,7 +156,10 @@ let
 
         nix_update_deps() {
           local attribute="$1"
-          ${final.nix-update}/bin/nix-update \
+          ${final.coreutils}/bin/env \
+            -u UPDATE_NIX_FLAKE \
+            -u UPDATE_NIX_ATTR_PATH \
+            ${final.nix-update}/bin/nix-update \
             --file "$update_file" \
             --override-filename "$target_file" \
             --no-src \
@@ -201,6 +209,8 @@ let
         done
         printf '%s: updated %s\n' "${name}" "''${updated_targets[*]}"
       '';
+    }) // {
+      refreshTargets = allTargets;
     };
 
   publishImmutableR2 = ''
