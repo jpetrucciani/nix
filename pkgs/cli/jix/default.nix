@@ -5,7 +5,7 @@
 , llvmPackages
 , fetchFromGitHub
 , installShellFiles
-, nix-update-script
+, refresh_jix
 , enablePgo ? stdenv.buildPlatform.canExecute stdenv.hostPlatform
 }:
 let
@@ -15,17 +15,17 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "jix";
-  version = "0.3.8";
+  version = "0.3.9";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "jix";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-UrAexcb82vnkMGGJkgfJvTa7coQsvG9fLNdMFgbXfPs=";
+    hash = "sha256-r4Qv7I0SCgffluBzzTDQk9gAgV0vW0SrtzQ6S5xNhpU=";
   };
 
-  cargoHash = "sha256-mObkG8N2rc1RibCOmdVPs6Le6wPImDvq4II6n3YriFA=";
+  cargoHash = "sha256-7uxzg5RoBsUBtxcSssnfROLhZcHEXTj0bTXbGqMstqY=";
 
   cargoBuildFlags = [
     "-p"
@@ -97,7 +97,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     runHook postInstallCheck
   '';
 
-  passthru.updateScript = nix-update-script { };
+  passthru = {
+    refreshScript = refresh_jix;
+    updateScript = lib.getExe refresh_jix;
+  };
 
   meta = {
     description = "High-performance Rust Nix evaluator, flake CLI, and instant direnv dev-env engine";

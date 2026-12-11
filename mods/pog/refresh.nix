@@ -6,7 +6,7 @@ let
   repoFlag = {
     name = "repo";
     envVar = "CFG_REPO";
-    description = "cfg checkout to update; defaults to $HOME/cfg";
+    description = "cfg checkout to update; defaults to the current checkout or $HOME/cfg";
   };
 
   r2ArtifactFlags = [
@@ -43,28 +43,45 @@ let
     { name
     , description
     , target
+    , extraTargets ? [ ]
     , flags ? [ ]
     , script
     }:
+    let
+      allTargets = [ target ] ++ extraTargets;
+    in
     pog {
       inherit name description;
       strict = true;
       flags = flags ++ [ repoFlag ];
       script = ''
-        source_repo="''${repo:-$HOME/cfg}"
-        if [ ! -f "$source_repo/${target}" ]; then
-          echo "missing package definition: $source_repo/${target}" >&2
-          exit 2
+        all_targets=( ${lib.escapeShellArgs allTargets} )
+        if [ -n "$repo" ]; then
+          source_repo="$repo"
+        elif [ -f "$PWD/${target}" ]; then
+          source_repo="$PWD"
+        else
+          source_repo="$HOME/cfg"
         fi
+        for rel_target in "''${all_targets[@]}"; do
+          if [ ! -f "$source_repo/$rel_target" ]; then
+            echo "missing package definition: $source_repo/$rel_target" >&2
+            exit 2
+          fi
+        done
         source_repo=$(${final.coreutils}/bin/realpath -e -- "$source_repo")
-        source_target="$source_repo/${target}"
 
         temp_dir=$(${final.coreutils}/bin/mktemp -d)
-        staged=""
+        staged_files=()
         cleanup() {
+          local staged_file
           ${final.coreutils}/bin/rm -rf -- "$temp_dir"
-          if [ -n "$staged" ] && [ -f "$staged" ]; then
-            ${final.coreutils}/bin/rm -f -- "$staged"
+          if [ "''${#staged_files[@]}" -gt 0 ]; then
+            for staged_file in "''${staged_files[@]}"; do
+              if [ -n "$staged_file" ] && [ -f "$staged_file" ]; then
+                ${final.coreutils}/bin/rm -f -- "$staged_file"
+              fi
+            done
           fi
         }
         trap cleanup EXIT
@@ -80,15 +97,41 @@ let
           > "$update_file"
         cd "$repo"
 
+        validate_target_file() {
+          local file="$1"
+          local kind_path="''${2:-$file}"
+          case "$kind_path" in
+            *.nix)
+              ${final._nix}/bin/nix-instantiate --parse "$file" >/dev/null
+              ;;
+            *.json)
+              ${final.jq}/bin/jq -e . "$file" >/dev/null
+              ;;
+          esac
+        }
+
         format_target() {
-          ${lib.getExe final.jfmt} "$target_file"
-          ${final._nix}/bin/nix-instantiate --parse "$target_file" >/dev/null
+          local rel_target file
+          for rel_target in "''${all_targets[@]}"; do
+            file="$repo/$rel_target"
+            ${lib.getExe final.jfmt} "$file"
+            validate_target_file "$file"
+          done
         }
 
         latest_github_tag() {
           local owner="$1"
           local repository="$2"
-          ${final.curl}/bin/curl --fail --silent --show-error \
+          local -a curl_args=(
+            --fail
+            --silent
+            --show-error
+            --header "Accept: application/vnd.github+json"
+          )
+          if [ -n "''${GITHUB_TOKEN:-}" ]; then
+            curl_args+=(--header "Authorization: Bearer $GITHUB_TOKEN")
+          fi
+          ${final.curl}/bin/curl "''${curl_args[@]}" \
             "https://api.github.com/repos/$owner/$repository/releases/latest" \
             | ${final.jq}/bin/jq -er '.tag_name'
         }
@@ -129,19 +172,34 @@ let
         ${script}
 
         format_target
-        ${final.git}/bin/git diff --check -- "$target_file"
-        if ${final.diffutils}/bin/cmp --silent -- "$source_target" "$target_file"; then
+        updated_targets=()
+        for rel_target in "''${all_targets[@]}"; do
+          ${final.git}/bin/git diff --check -- "$repo/$rel_target"
+          if ! ${final.diffutils}/bin/cmp --silent -- "$source_repo/$rel_target" "$repo/$rel_target"; then
+            updated_targets+=("$rel_target")
+          fi
+        done
+        if [ "''${#updated_targets[@]}" -eq 0 ]; then
           echo "${name}: package expression unchanged"
           exit 0
         fi
 
-        staged=$(${final.coreutils}/bin/mktemp "$(${final.coreutils}/bin/dirname "$source_target")/.refresh.XXXXXX")
-        ${final.coreutils}/bin/cp -- "$target_file" "$staged"
-        ${final.coreutils}/bin/chmod --reference="$source_target" "$staged"
-        ${final._nix}/bin/nix-instantiate --parse "$staged" >/dev/null
-        ${final.coreutils}/bin/mv -- "$staged" "$source_target"
-        staged=""
-        echo "${name}: updated ${target}"
+        staged_sources=()
+        for rel_target in "''${updated_targets[@]}"; do
+          src_file="$source_repo/$rel_target"
+          cand_file="$repo/$rel_target"
+          staged=$(${final.coreutils}/bin/mktemp "$(${final.coreutils}/bin/dirname "$src_file")/.refresh.XXXXXX")
+          staged_files+=("$staged")
+          ${final.coreutils}/bin/cp -- "$cand_file" "$staged"
+          ${final.coreutils}/bin/chmod --reference="$src_file" "$staged"
+          validate_target_file "$staged" "$src_file"
+          staged_sources+=("$src_file")
+        done
+        for i in "''${!staged_files[@]}"; do
+          ${final.coreutils}/bin/mv -- "''${staged_files[$i]}" "''${staged_sources[$i]}"
+          staged_files[i]=""
+        done
+        printf '%s: updated %s\n' "${name}" "''${updated_targets[*]}"
       '';
     };
 
@@ -882,9 +940,114 @@ rec {
     '';
   };
 
+  refresh_jix = mkCfgPackageRefresh {
+    name = "refresh_jix";
+    description = "update jix and jix-static together, refresh source, Cargo, and static binary hashes, build both, and verify CLI outputs";
+    target = "pkgs/cli/jix/default.nix";
+    extraTargets = [ "pkgs/cli/jix-static.json" ];
+    flags = [
+      {
+        name = "version";
+        short = "";
+        description = "target jix version, with or without the v prefix; defaults to the latest GitHub release";
+      }
+    ];
+    script = ''
+      if [ -z "$version" ]; then
+        latest_tag=$(latest_github_tag jpetrucciani jix)
+      else
+        latest_tag="$version"
+      fi
+
+      case "$latest_tag" in
+        v*)
+          version="''${latest_tag#v}"
+          ;;
+        *)
+          version="$latest_tag"
+          ;;
+      esac
+
+      if ! printf '%s\n' "$version" | ${final.gnugrep}/bin/grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+        echo "unexpected jix version: $version" >&2
+        exit 2
+      fi
+
+      current_jix_version=$(${jix}/bin/jix eval --raw "path:$repo#jix.version")
+      ${lib.getExe final.jix-static.refreshScript} "$version"
+      format_target
+
+      if [ "$current_jix_version" = "$version" ] \
+        && ${final.diffutils}/bin/cmp --silent -- "$source_repo/pkgs/cli/jix-static.json" "$repo/pkgs/cli/jix-static.json"; then
+        echo "jix and jix-static are already current at $version"
+        exit 0
+      fi
+
+      if [ "$current_jix_version" != "$version" ]; then
+        echo "updating jix to $version"
+        nix_update_source jix "$version"
+        nix_update_deps jix
+      fi
+
+      evaluated_jix_version=$(${jix}/bin/jix eval --raw "path:$repo#jix.version")
+      evaluated_static_version=$(${jix}/bin/jix eval --raw "path:$repo#jix-static.version")
+      if [ "$evaluated_jix_version" != "$version" ] || [ "$evaluated_static_version" != "$version" ]; then
+        echo "evaluated versions do not match $version (jix=$evaluated_jix_version, jix-static=$evaluated_static_version)" >&2
+        exit 1
+      fi
+
+      verify_jix_output() {
+        local label="$1"
+        local output="$2"
+        local link asset version_output eval_output
+
+        if [ ! -x "$output/bin/jix" ]; then
+          echo "built $label output is missing bin/jix: $output" >&2
+          exit 1
+        fi
+        for link in jix-lsp jix-comma; do
+          if [ ! -L "$output/bin/$link" ]; then
+            echo "built $label output is missing bin/$link symlink: $output" >&2
+            exit 1
+          fi
+        done
+        for asset in \
+          share/jix-direnv/direnvrc \
+          share/bash-completion/completions/jix.bash
+        do
+          if [ ! -s "$output/$asset" ]; then
+            echo "built $label output is missing $asset: $output" >&2
+            exit 1
+          fi
+        done
+
+        version_output=$("$output/bin/jix" --version)
+        printf '%s: %s\n' "$label" "$version_output"
+        if ! printf '%s\n' "$version_output" | ${final.gnugrep}/bin/grep -F -q -- "$version"; then
+          echo "$label --version did not report expected version $version: $version_output" >&2
+          exit 1
+        fi
+        eval_output=$("$output/bin/jix" eval --expr '1 + 1')
+        if [ "$eval_output" != "2" ]; then
+          echo "$label eval smoke test returned '$eval_output', expected '2'" >&2
+          exit 1
+        fi
+      }
+
+      jix_static_output=$(build_attr jix-static)
+      verify_jix_output jix-static "$jix_static_output"
+
+      jix_output=$(build_attr jix)
+      verify_jix_output jix "$jix_output"
+
+      echo "verified jix ($jix_output) and jix-static ($jix_static_output) at $version"
+    '';
+  };
+
   refresh_pog_scripts = [
     refresh_codex_latest
     refresh_e2b_cli
+    refresh_jix
     refresh_llama-cpp_latest
     refresh_whisper-cpp_latest
     refresh_zaddy

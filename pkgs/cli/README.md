@@ -14,8 +14,8 @@ For the complete list, browse [`pkgs/cli`](./).
 
 - [concurrently.nix](./concurrently.nix): run multiple commands in parallel.
 - [jix/](./jix/): high-performance Rust Nix evaluator, flake CLI, and instant `direnv` engine with binary-cache hash parity, built-in profiler, semantic derivation diff, linter, LSP, and bundled `$out/share/jix-direnv/direnvrc`.
-  Home Manager installs `jix` and aliases `n` to it.
-- [jix-static.nix](./jix-static.nix): prebuilt PGO static binary release of `jix` hosted on `static.g7c.us` (`mkG7cBinaryRelease`, single-path closure on Linux with `jix-lsp`, `jix-comma`, shell completions, and `$out/share/jix-direnv/direnvrc`). Run `nix run .#jix-static.refreshScript` to sync hashes from `static.g7c.us/jix/latest`.
+  Home Manager installs `jix` and aliases `n` to it. Run `nix run .#refresh_jix` to bump both `jix` and `jix-static` together.
+- [jix-static.nix](./jix-static.nix): prebuilt PGO static binary release of `jix` hosted on `static.g7c.us` (`mkG7cBinaryRelease`, single-path closure on Linux with `jix-lsp`, `jix-comma`, shell completions, and `$out/share/jix-direnv/direnvrc`). Run `nix run .#refresh_jix` to update both `jix` and `jix-static`, or `nix run .#jix-static.refreshScript` to sync `jix-static.json` alone from `static.g7c.us/jix/latest`.
 - [kittybrowser.nix](./kittybrowser.nix) provides `kb`, a browser for terminals that support the kitty graphics protocol.
   Linux uses packaged Chromium by default. On macOS, install Google Chrome in `/Applications` or set `KB_CHROME`.
   On either platform, `KB_CHROME=/path/to/browser` selects a different browser.

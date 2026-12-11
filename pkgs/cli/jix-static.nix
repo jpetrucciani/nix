@@ -8,7 +8,8 @@ mkG7cBinaryRelease {
   baseUrl = "https://static.g7c.us/jix";
   inherit (release) hashes version;
   dataFile = "pkgs/cli/jix-static.json";
-  enableAutoUpdate = true;
+  # Updated in lockstep with `jix` via `refresh_jix`.
+  enableAutoUpdate = false;
 
   binaryFixup = ''
     ln -s jix "$out/bin/jix-lsp"
