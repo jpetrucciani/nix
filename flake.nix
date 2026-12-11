@@ -203,13 +203,20 @@
           pogScriptGroups = lib.filterAttrs
             (name: value: lib.hasSuffix "_pog_scripts" name && builtins.isList value)
             pkgs;
-          pogScripts = lib.concatLists (builtins.attrValues pogScriptGroups);
+          pogScripts = lib.concatLists (builtins.attrValues pogScriptGroups)
+            ++ [ pkgs.hms ]
+            ++ builtins.attrValues pkgs.hmx;
           pogScriptSources = map
             (script:
               pkgs.writeText
                 "${script.meta.mainProgram or script.name}.bash"
                 script.text)
-            pogScripts;
+            pogScripts
+          ++ [
+            (pkgs.writeText
+              "hms-darwin.bash"
+              (builtins.unsafeDiscardStringContext packageSets.aarch64-darwin.hms.text))
+          ];
           checkPogScripts = pkgs.runCommand "check-pog-scripts"
             {
               nativeBuildInputs = [ pkgs.shellcheck ];

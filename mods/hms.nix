@@ -8,6 +8,14 @@ let
     else final.jix;
   inherit (final.lib) listToAttrs;
 
+  bootOnlyFlag = {
+    name = "boot-only";
+    short = "";
+    bool = true;
+    envVar = "POG_BOOT_ONLY";
+    description = "on NixOS, install for next boot instead of switching immediately";
+  };
+
   commonFlags = [
     {
       name = "build";
@@ -41,13 +49,6 @@ let
       description = "force activation even when the system closure is unchanged";
     }
     {
-      name = "boot-only";
-      short = "";
-      bool = true;
-      envVar = "POG_BOOT_ONLY";
-      description = "on NixOS, install for next boot instead of switching immediately";
-    }
-    {
       name = "use-nix";
       short = "";
       bool = true;
@@ -56,7 +57,9 @@ let
     }
   ];
 
-  hmsFlags = commonFlags ++ [
+  nixosFlags = commonFlags ++ [ bootOnlyFlag ];
+
+  hmsFlags = (if final.stdenv.hostPlatform.isDarwin then commonFlags else nixosFlags) ++ [
     {
       name = "host";
       short = "H";
@@ -202,13 +205,13 @@ let
     fi
   '';
 
-  mkSwitch = bodyFn: host: pog {
+  mkSwitch = flags: bodyFn: host: pog {
     name = "switch";
     description = "build, diff, or switch the ${host} system configuration";
     arguments = [{ name = "action"; }];
     argumentCompletion = ''printf '%s\n' build diff switch'';
     strict = true;
-    flags = commonFlags;
+    inherit flags;
     exclusiveFlags = [ [ "build" "diff" "switch" ] ];
     script = h: ''
       ${resolveAction h}
@@ -216,8 +219,8 @@ let
     '';
   };
 
-  _nixos-switch = mkSwitch nixosBody;
-  _darwin-switch = mkSwitch darwinBody;
+  _nixos-switch = mkSwitch nixosFlags nixosBody;
+  _darwin-switch = mkSwitch commonFlags darwinBody;
 
   hmsBody = h:
     if final.stdenv.hostPlatform.isDarwin
