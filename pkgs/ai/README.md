@@ -27,7 +27,7 @@ The release includes fast CUDA kernels and automatic batching. Build with
 
 ### [codex-latest.nix](./codex-latest.nix)
 
-Latest packaged Codex release with its matching Rusty V8 archive and generated binding. Run `nix run .#codex-latest.updateScript` to refresh and validate it.
+Latest packaged Codex release with its matching Rusty V8 archive and generated binding. Run `nix run .#codex-latest.refreshScript` to refresh and validate it.
 
 ### [codex-nix-daemon.patch](./codex-nix-daemon.patch)
 
@@ -171,7 +171,7 @@ The API listens on `http://127.0.0.1:8003/v1` by default.
 
 ### [llama-cpp-latest.nix](./llama-cpp-latest.nix)
 
-Latest llama.cpp release with the web UI dependency set. Run `nix run .#llama-cpp-latest.updateScript` to refresh and validate it.
+Latest llama.cpp release with the web UI dependency set. Run `nix run .#llama-cpp-latest.refreshScript` to refresh and validate it.
 
 ### [maestro-go.nix](./maestro-go.nix)
 
@@ -229,5 +229,5 @@ requirements still need validation on the target host; a successful local build 
 
 ### [whisper-cpp-latest.nix](./whisper-cpp-latest.nix)
 
-Latest semver whisper.cpp release. Run `nix run .#whisper-cpp-latest.updateScript` to refresh and validate it.
+Latest semver whisper.cpp release. Run `nix run .#whisper-cpp-latest.refreshScript` to refresh and validate it.
 CUDA builds are available as `whisper-cpp-cuda` and `whisper-cpp-cuda-latest`.

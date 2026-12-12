@@ -52,7 +52,8 @@ in
   '';
 
   passthru = (old.passthru or { }) // {
-    updateScript = refresh_llama-cpp_latest;
+    refreshScript = refresh_llama-cpp_latest;
+    updateScript = lib.getExe refresh_llama-cpp_latest;
   };
 
   meta = old.meta // {
