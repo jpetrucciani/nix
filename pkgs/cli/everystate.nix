@@ -6,17 +6,17 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "everystate";
-  version = "0.4.9";
+  version = "0.4.10";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "mattzcarey";
     repo = "everystate";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-1SB+Oox/edwf8FlIDRxReq/BWCWkbqDtWPB1nZ58AnA=";
+    hash = "sha256-vkFLOTaltaI13qu5euXjiWmEw6S0BFgI+pVtJj2zow8=";
   };
 
-  cargoHash = "sha256-DzjCZS6aGHO81j2T0DWP5KH+u95oVT3ctvRuX/Ow2SM=";
+  cargoHash = "sha256-4SbcWj8W98QnOnDeqW+tGIuUKSofBADUBjDve/RRHVo=";
 
   passthru.updateScript = nix-update-script { };
 
