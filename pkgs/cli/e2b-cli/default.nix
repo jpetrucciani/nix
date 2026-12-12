@@ -30,7 +30,8 @@ buildNpmPackage (finalAttrs: {
 
   passthru = {
     inherit lockHash lockUrl;
-    updateScript = refresh_e2b_cli;
+    refreshScript = refresh_e2b_cli;
+    updateScript = lib.getExe refresh_e2b_cli;
   };
 
   meta = {

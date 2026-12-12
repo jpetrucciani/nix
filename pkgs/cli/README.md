@@ -27,7 +27,7 @@ For the complete list, browse [`pkgs/cli`](./).
 - [helm-oci.nix](./helm-oci.nix): list and inspect helm charts in OCI registries.
 - [terraform_1-5-5/](./terraform_1-5-5/): patched Terraform 1.5.5 build for legacy workflows.
 - [e2b-cli/](./e2b-cli/): command line interface for E2B sandbox workflows, using a versioned npm lock hosted on
-  `static.g7c.us`. Run `nix run .#e2b-cli.updateScript` to generate and publish the next lock, update the package,
+  `static.g7c.us`. Run `nix run .#e2b-cli.refreshScript` to generate and publish the next lock, update the package,
   build it, and verify the CLI.
 
 ### Data and Visualization

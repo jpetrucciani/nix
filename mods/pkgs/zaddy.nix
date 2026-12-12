@@ -116,7 +116,8 @@ rec {
     vendorHash = "sha256-GnwYEuO0oASTi+siFtfDFW0phBL3S+/NPaRG2FrUprQ=";
   }).overrideAttrs (old: {
     passthru = (old.passthru or { }) // {
-      updateScript = final.refresh_zaddy;
+      refreshScript = final.refresh_zaddy;
+      updateScript = final.lib.getExe final.refresh_zaddy;
     };
   });
 
