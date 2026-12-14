@@ -6,16 +6,16 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "prism";
-  version = "0.0.5";
+  version = "0.0.6";
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "prism";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-GOgszh0qKYcqlqKMWwSgVjQmcOAW+MzpsqZVEGQOZwY=";
+    hash = "sha256-T4JGqENeysqlZEhjHTJFO1pXHQVNJFgHwG2T+XgTPWo=";
   };
 
-  cargoHash = "sha256-NvUJUmQuDLjwpMvH+9dWpPDbv9glm32OxrZ50U/JQwg=";
+  cargoHash = "sha256-tajNkXQ8m9v/bDQuHNjmzpPg+Tmu6J3VMQMfhDn4yn4=";
 
   passthru.updateScript = nix-update-script { };
 
