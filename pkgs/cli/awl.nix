@@ -10,17 +10,17 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "awl";
-  version = "0.0.7";
+  version = "0.0.8";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "awl";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-UX4/kj79VKfWfjsx3GKuoxRavAk/njTmasxOuEKZA4M=";
+    hash = "sha256-anxoBRttqT8rNYwMC+LbJUcuP0Dg5b0mNPT35BTzzsU=";
   };
 
-  cargoHash = "sha256-9AgyWa1QQF6bi4E6k6pik0hU63JoNUPpATBgVOwUzaM=";
+  cargoHash = "sha256-GUdD+cGSxyQDnsxsMdra6saKPkIIbK01qTW+DiKCF9w=";
 
   passthru.updateScript = nix-update-script { };
 
