@@ -43,6 +43,7 @@ For the complete list, browse [`pkgs/cli`](./).
 ### Ops and Diagnostics
 
 - [comcast.nix](./comcast.nix): simulate degraded network conditions locally.
+- [dell-idrac-tools.nix](./dell-idrac-tools.nix): Dell iDRAC Tools (`racadm`) CLI for managing Dell PowerEdge iDRAC controllers on x86_64 Linux.
 - [rare-go.nix](./rare-go.nix): realtime regex extraction and aggregation.
 - [ssacli.nix](./ssacli.nix): HPE Smart Storage Administrator CLI for managing Smart Array RAID and HBA controllers on x86_64 Linux.
 - [todo-reminder.nix](./todo-reminder.nix): scan code for TODO deadlines and formatting issues.
