@@ -13,8 +13,8 @@ rustPlatform.buildRustPackage {
   src = fetchFromGitHub {
     owner = "wrong-nebula";
     repo = "sculta";
-    rev = "f50ff23afa531a708fa5bac3316bc527ccaa9f78";
-    hash = "sha256-6y37ZX9D1P9z4Tn8mNlBjvZMOBX2ZnfUV9QDrRRb8+A=";
+    rev = "bdf85539a2b458ba50e2acd92ec8a15d3bbc048b";
+    hash = "sha256-wARFkwDU2Nafmq8dxznBtT7NU0mPcLVG7RrGdIxtm+I=";
   };
 
   cargoHash = "sha256-pvG3djS6tA9ewBwUBLvCJSuwLbx2B+9L6OvBCrLZpLQ=";
