@@ -56,9 +56,24 @@ in
     systemd.services.realmd.environment = {
       REALMD_CACHE_DIR = "/var/cache/realmd";
     };
+    # Remove legacy /bin/bash before NixOS's merged-/usr binsh migration swaps
+    # /bin -> usr/bin and rmdir's the old /bin directory.
+    system.activationScripts = {
+      blackedgeBinshMigration = {
+        deps = [ "stdio" ];
+        text = ''
+          if [ -d /bin ] && [ ! -L /bin ] && [ -L /bin/bash ]; then
+            mkdir -p -m 0755 /usr/bin
+            ln -sfn /run/current-system/sw/bin/bash /usr/bin/bash
+            rm -f /bin/bash
+          fi
+        '';
+      };
+      binsh.deps = [ "blackedgeBinshMigration" ];
+    };
     # hack to get ldap login working
     systemd.tmpfiles.rules = [
-      "L /bin/bash - - - - /run/current-system/sw/bin/bash"
+      "L /usr/bin/bash - - - - /run/current-system/sw/bin/bash"
       "L /usr/sbin/oddjobd - - - - ${pkgs.oddjob}/bin/oddjobd"
       "L /usr/libexec/oddjob/mkhomedir - - - - ${pkgs.oddjob}/libexec/oddjob/mkhomedir"
       "L /usr/sbin/sssd - - - - ${pkgs.sssd}/bin/sssd"
