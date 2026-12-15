@@ -1,8 +1,8 @@
 {
   "hashes": {
-    "aarch64-darwin": "sha256-rlWuRzo9l8HNaM42qWwTMZPwF/iC5VWXeejkY4gGHpk=",
-    "aarch64-linux": "sha256-NDJyNTvtjYkQ6dsGUO9A1qUTG0bUaIeydKDwB/C+xts=",
-    "x86_64-linux": "sha256-PC7ls9k3qugBGC0nx64FNk0gicEEVL6FfrlxTjiQ4mY="
+    "aarch64-darwin": "sha256-oAwEogrvL71aviNzSxdraRfTVHXme+X1YDELXegiyZc=",
+    "aarch64-linux": "sha256-dImJwWjJAVkAHxA8RUD0ynf1EbqE6IQZOYTLB+MfnE0=",
+    "x86_64-linux": "sha256-DWo4lcKCmEVTcxbujtU3Q+qvqiUn4+IHNK3WAvq9/M8="
   },
-  "version": "0.4.1"
+  "version": "0.4.2"
 }
