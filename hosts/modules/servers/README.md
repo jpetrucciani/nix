@@ -450,13 +450,34 @@ miniflux
 
 This NixOS module contains a service for [poglets](https://github.com/jpetrucciani/poglets)
 
-### [questdb.nix](./questdb.nix)
-
-nixos module for [questdb](https://github.com/questdb/questdb)
-
 ### [proxysql.nix](./proxysql.nix)
 
 nixos module for [proxysql](https://github.com/sysown/proxysql)
+
+### [quartz.nix](./quartz.nix)
+
+Run the [Quartz](https://github.com/jpetrucciani/quartz) dual-head multimodal inference server (`quartz serve`) with optional automatic Hugging Face model pulls (`qz pull`).
+
+The module defaults to `127.0.0.1:8080`, uses `pkgs.quartz.cuda` on `x86_64-linux` when `backend` is not `"cpu"`, and stores pulled checkpoints and LoRA sidecars under `/var/lib/quartz/models`.
+
+```nix
+{
+  imports = [ ../modules/servers/quartz.nix ];
+
+  services.quartz = {
+    enable = true;
+    address = "0.0.0.0";
+    port = 8017;
+    backend = "cuda";
+    gpuDevice = "1";
+    modelPreset = "4b-int8";
+  };
+}
+```
+
+Set `modelPath` to serve an existing local checkpoint instead of pulling a preset. Pass `apiKeyFile` or `environmentFiles` (for `QUARTZ_API_KEY` or `HF_TOKEN`) when exposing the server outside a trusted network.
+
+### [questdb.nix](./questdb.nix)
 
 ### [semaphore.nix](./semaphore.nix)
 

@@ -193,6 +193,12 @@ builds it for the package's CUDA architectures. For a standalone server, set `vi
 `vision.model`, and `vision.mmproj` in the run config to the encoder, model GGUF, and
 `mmproj-BF16.gguf` paths. Set `vision.gpu` and `vision.resident` to `true` for the CUDA encoder.
 
+### [quartz.nix](./quartz.nix)
+
+[`quartz`](https://github.com/jpetrucciani/quartz) is a pure-Rust dual-head multimodal inference server for Gemma 4.
+
+The default package builds `quartz-server` with CUDA dynamic loading on `x86_64-linux` and Metal on `aarch64-darwin`, wrapped with `curl`, `ffmpeg-headless`, and `python3`. On `x86_64-linux`, `quartz.cuda` and `quartz.wsl` wrap `quartz` with the CUDA runtime libraries (`libnvrtc`, `libcudart`, `libcublas`) and the native NixOS or WSL NVIDIA driver path.
+
 ### [strata.nix](./strata.nix)
 
 [`Strata`](https://github.com/Niko1221/Strata) serves Qwen Flash-Next and Inkling 2 Mini through OpenAI- and Anthropic-compatible APIs.

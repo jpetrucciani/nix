@@ -35,6 +35,7 @@ For the complete list, browse [`pkgs/cli`](./).
 - [arrow-tools.nix](./arrow-tools.nix): convert CSV/JSON into Arrow/Parquet data formats.
 - [loupe-cli.nix](./loupe-cli.nix): semantic text filters backed by a decision API, with MCP, terminal review, and Parquet support.
   Includes shell completions and a man page. Try `nix shell .#loupe-cli --command loupe --help`.
+- [qz.nix](./qz.nix): pure-Rust multimodal CLI client for [Quartz](https://github.com/jpetrucciani/quartz) inference servers, wrapped with `ffmpeg-headless` for video and clip workflows.
 - [mermaid-rs-renderer.nix](./mermaid-rs-renderer.nix): fast native mermaid rendering.
 - [sculta.nix](./sculta.nix): pure-Rust headless 3D polyhedral modeling engine with `sculta`, `sculta-mcp`,
   `sculta-server`, `sculta-print`, and `sculta-cad`.

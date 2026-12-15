@@ -19,6 +19,7 @@ in
     ../modules/servers/ace-step.nix
     ../modules/servers/bezel-tumbler.nix
     ../modules/servers/h2o-lightning-4b.nix
+    ../modules/servers/quartz.nix
     ../modules/servers/sglang-omni.nix
     ../modules/servers/whisper-cpp.nix
   ] ++ (with nixos-hardware.nixosModules; [
@@ -128,12 +129,21 @@ in
       };
     };
     h2o-lightning-4b = {
-      enable = true;
+      # Disabled so GPU 1 can serve Quartz alongside llama-cpp embeddings.
+      enable = false;
       address = "0.0.0.0";
       port = 8015;
       gpuDevice = "1";
       # Leave room for the embedding model and its KV cache on this GPU.
       gpuMemoryUtilization = 0.6;
+    };
+    quartz = {
+      enable = true;
+      address = "0.0.0.0";
+      port = 8017;
+      backend = "cuda";
+      gpuDevice = "1";
+      modelPreset = "4b-int8";
     };
     ace-step = {
       # Temporarily disabled so GPU 0 can serve TTS alongside Whisper.

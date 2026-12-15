@@ -126,6 +126,7 @@ in
         prism-rs
         procps
         pssh
+        qz
         re2c
         rlwrap
         rsync
