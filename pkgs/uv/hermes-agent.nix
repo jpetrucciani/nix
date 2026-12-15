@@ -8,6 +8,10 @@
 , git
 , libopus
 , nodejs_22
+, nodejs_26
+, pnpm
+, fetchPnpmDeps
+, pnpmConfigHook
 , ripgrep
 , uv-nix
 }:
@@ -92,6 +96,48 @@ let
     ripgrep
   ];
   runtimeLibraryPath = lib.makeLibraryPath [ libopus ];
+
+  webappDist = stdenv.mkDerivation {
+    pname = "hermes-agent-webapp";
+    inherit version src;
+
+    pnpmDeps = fetchPnpmDeps {
+      pname = "hermes-agent-webapp";
+      inherit version src pnpm;
+      fetcherVersion = 4;
+      prePnpmInstall = ''
+        export NIX_NPM_REGISTRY=''${NIX_NPM_REGISTRY:-https://registry.npmjs.org/}
+        export PATH=${nodejs_26}/bin:$PATH
+      '';
+      hash = "sha256-xTIR8dmv9h3YcxraJ4V++ew9wLYut/1ECBzUeY0bHMs=";
+    };
+
+    pnpmWorkspaces = [ "{./apps/desktop}..." ];
+    ELECTRON_SKIP_BINARY_DOWNLOAD = 1;
+
+    nativeBuildInputs = [
+      nodejs_26
+      pnpm
+      pnpmConfigHook
+    ];
+
+    buildPhase = ''
+      runHook preBuild
+      node --input-type=module -e '
+        import { buildWebapp } from "./scripts/build/webapp.mjs"
+        await buildWebapp({ source: process.cwd(), workspace: process.cwd(), out: `''${process.env.TMPDIR}/webapp-product` })
+      '
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p "$out"
+      cp -r "$TMPDIR/webapp-product/." "$out/"
+      test -s "$out/index.html"
+      runHook postInstall
+    '';
+  };
 in
 stdenv.mkDerivation {
   inherit version src;
@@ -167,6 +213,7 @@ stdenv.mkDerivation {
         --set-default HERMES_BUNDLED_PLUGINS "$out/${site}/plugins" \
         --set-default HERMES_BUNDLED_LOCALES "$out/${site}/locales" \
         --set-default HERMES_OPUS_LIBRARY ${opusLibPath} \
+        --set-default HERMES_WEBAPP_DIST "${webappDist}" \
         --prefix PYTHONPATH : $out/${site}
     done
     runHook postInstall
@@ -183,6 +230,8 @@ stdenv.mkDerivation {
     $out/bin/hermes-acp --check
     runHook postInstallCheck
   '';
+
+  passthru.webapp = webappDist;
 
   meta = {
     changelog = "https://github.com/NousResearch/hermes-agent/releases/tag/v${version}";
