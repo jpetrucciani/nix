@@ -1,13 +1,13 @@
 {
   "artifacts": {
     "aarch64-darwin": {
-      "name": "jet-0.1.11-macos-arm64.zip",
-      "sha256": "sha256-dprYtgyqNrT9ik7rKmeQUacMKyMIK+DXV7+okW99/Bc="
+      "name": "jet-0.1.12-macos-arm64.zip",
+      "sha256": "sha256-7qNVKMA8ITHbirDhNhZEafm+MRVz+4kjQf1QvhUbRSE="
     },
     "x86_64-linux": {
-      "name": "jet-0.1.11-linux-x86_64.tar.gz",
-      "sha256": "sha256-HOfGDZJ5nKx+U497zeYA5kcYfA5KVdRT681YH9Dvd2w="
+      "name": "jet-0.1.12-linux-x86_64.tar.gz",
+      "sha256": "sha256-pTYUliJ8Y3GTOiL1PJSvDIKpOKhuYqbla7DNdOtbT+U="
     }
   },
-  "version": "0.1.11"
+  "version": "0.1.12"
 }
