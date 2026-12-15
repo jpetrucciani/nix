@@ -6,24 +6,25 @@
 , installShellFiles
 , makeBinaryWrapper
 , ffmpeg-headless
+, refresh_quartz
 }:
 let
   canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "qz";
-  version = "0.1.1";
+  version = "0.1.2";
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "quartz";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-c0k9JBAhkctF3UCZKFo6x9LfpZHQ6+nicFNmm6hvUYU=";
+    hash = "sha256-D1KqaQf+NVf0UMjYxIsWOU/drZMwzSiNq53ZXrAcXMw=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/rust";
 
-  cargoHash = "sha256-L7HC0N3GlBB80uXu9M1OfdbTP9iETORMJcnzJXNgWFE=";
+  cargoHash = "sha256-L2iy5Etu941aZSibnxrfOWZckiYZPAZOY3Gqa9F2QdA=";
 
   cargoBuildFlags = [
     "-p"
@@ -60,6 +61,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
     test -s "$out/share/zsh/site-functions/_qz"
     runHook postInstallCheck
   '';
+
+  passthru = {
+    refreshScript = refresh_quartz;
+    updateScript = lib.getExe refresh_quartz;
+    # Updated in lockstep with `quartz` via `refresh_quartz`.
+    skipUpdate = true;
+  };
 
   meta = {
     description = "Pure-Rust multimodal CLI client for Quartz inference servers";

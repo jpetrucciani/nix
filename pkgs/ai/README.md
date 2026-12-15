@@ -197,7 +197,7 @@ builds it for the package's CUDA architectures. For a standalone server, set `vi
 
 [`quartz`](https://github.com/jpetrucciani/quartz) is a pure-Rust dual-head multimodal inference server for Gemma 4.
 
-The default package builds `quartz-server` with CUDA dynamic loading on `x86_64-linux` and Metal on `aarch64-darwin`, wrapped with `curl`, `ffmpeg-headless`, and `python3`. On `x86_64-linux`, `quartz.cuda` and `quartz.wsl` wrap `quartz` with the CUDA runtime libraries (`libnvrtc`, `libcudart`, `libcublas`) and the native NixOS or WSL NVIDIA driver path.
+The default package builds `quartz-server` with CUDA dynamic loading on `x86_64-linux` and Metal on `aarch64-darwin`, wrapped with `curl`, `ffmpeg-headless`, and `python3`. On `x86_64-linux`, `quartz.cuda` and `quartz.wsl` wrap `quartz` with the CUDA runtime libraries (`libnvrtc`, `libcudart`, `libcublas`) and the native NixOS or WSL NVIDIA driver path. Run `nupdate quartz` or `nix run .#refresh_quartz` to update `quartz` and `qz` together.
 
 ### [strata.nix](./strata.nix)
 

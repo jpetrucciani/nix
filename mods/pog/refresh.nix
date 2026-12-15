@@ -140,6 +140,7 @@ let
           local attribute="$1"
           local version="$2"
           local source_update_file="''${3:-$update_file}"
+          local override_file="''${4:-$target_file}"
           # Clear flake env vars injected by an outer `nix-update --flake --use-update-script`
           # so the inner `--file` invocation does not evaluate packages.nix as a flake.
           ${final.coreutils}/bin/env \
@@ -147,7 +148,7 @@ let
             -u UPDATE_NIX_ATTR_PATH \
             ${final.nix-update}/bin/nix-update \
             --file "$source_update_file" \
-            --override-filename "$target_file" \
+            --override-filename "$override_file" \
             --src-only \
             --version "$version" \
             "$attribute"
@@ -156,12 +157,13 @@ let
 
         nix_update_deps() {
           local attribute="$1"
+          local override_file="''${2:-$target_file}"
           ${final.coreutils}/bin/env \
             -u UPDATE_NIX_FLAKE \
             -u UPDATE_NIX_ATTR_PATH \
             ${final.nix-update}/bin/nix-update \
             --file "$update_file" \
-            --override-filename "$target_file" \
+            --override-filename "$override_file" \
             --no-src \
             --version skip \
             "$attribute"
@@ -1054,11 +1056,101 @@ rec {
     '';
   };
 
+  refresh_quartz = mkCfgPackageRefresh {
+    name = "refresh_quartz";
+    description = "update quartz and qz together, refresh source and Cargo hashes, build both, and verify CLI outputs";
+    target = "pkgs/ai/quartz.nix";
+    extraTargets = [ "pkgs/cli/qz.nix" ];
+    flags = [
+      {
+        name = "version";
+        short = "";
+        description = "target quartz version, with or without the v prefix; defaults to the latest GitHub release";
+      }
+    ];
+    script = ''
+      if [ -z "$version" ]; then
+        latest_tag=$(latest_github_tag jpetrucciani quartz)
+      else
+        latest_tag="$version"
+      fi
+
+      case "$latest_tag" in
+        v*)
+          version="''${latest_tag#v}"
+          ;;
+        *)
+          version="$latest_tag"
+          ;;
+      esac
+
+      if ! printf '%s\n' "$version" | ${final.gnugrep}/bin/grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+        echo "unexpected quartz version: $version" >&2
+        exit 2
+      fi
+
+      current_quartz_version=$(${jix}/bin/jix eval --raw "path:$repo#quartz.version")
+      current_qz_version=$(${jix}/bin/jix eval --raw "path:$repo#qz.version")
+      if [ "$current_quartz_version" = "$version" ] && [ "$current_qz_version" = "$version" ]; then
+        echo "quartz and qz are already current at $version"
+        exit 0
+      fi
+
+      if [ "$current_quartz_version" != "$version" ]; then
+        echo "updating quartz to $version"
+        nix_update_source quartz "$version" "$update_file" "$repo/pkgs/ai/quartz.nix"
+        nix_update_deps quartz "$repo/pkgs/ai/quartz.nix"
+      fi
+      if [ "$current_qz_version" != "$version" ]; then
+        echo "updating qz to $version"
+        nix_update_source qz "$version" "$update_file" "$repo/pkgs/cli/qz.nix"
+        nix_update_deps qz "$repo/pkgs/cli/qz.nix"
+      fi
+
+      evaluated_quartz_version=$(${jix}/bin/jix eval --raw "path:$repo#quartz.version")
+      evaluated_qz_version=$(${jix}/bin/jix eval --raw "path:$repo#qz.version")
+      if [ "$evaluated_quartz_version" != "$version" ] || [ "$evaluated_qz_version" != "$version" ]; then
+        echo "evaluated versions do not match $version (quartz=$evaluated_quartz_version, qz=$evaluated_qz_version)" >&2
+        exit 1
+      fi
+
+      quartz_output=$(build_attr quartz)
+      if [ ! -x "$quartz_output/bin/quartz" ]; then
+        echo "built quartz output is missing bin/quartz: $quartz_output" >&2
+        exit 1
+      fi
+      quartz_version_output=$("$quartz_output/bin/quartz" --version)
+      printf 'quartz: %s\n' "$quartz_version_output"
+      if [ "$quartz_version_output" != "quartz $version" ]; then
+        echo "quartz --version did not report expected version $version: $quartz_version_output" >&2
+        exit 1
+      fi
+      "$quartz_output/bin/quartz" serve --help >/dev/null
+
+      qz_output=$(build_attr qz)
+      if [ ! -x "$qz_output/bin/qz" ]; then
+        echo "built qz output is missing bin/qz: $qz_output" >&2
+        exit 1
+      fi
+      qz_version_output=$("$qz_output/bin/qz" --version)
+      printf 'qz: %s\n' "$qz_version_output"
+      if [ "$qz_version_output" != "qz $version" ]; then
+        echo "qz --version did not report expected version $version: $qz_version_output" >&2
+        exit 1
+      fi
+      ${final.coreutils}/bin/mkdir -p "$temp_dir/qz-home"
+      HOME="$temp_dir/qz-home" "$qz_output/bin/qz" config show >/dev/null
+
+      echo "verified quartz ($quartz_output) and qz ($qz_output) at $version"
+    '';
+  };
+
   refresh_pog_scripts = [
     refresh_codex_latest
     refresh_e2b_cli
     refresh_jix
     refresh_llama-cpp_latest
+    refresh_quartz
     refresh_whisper-cpp_latest
     refresh_zaddy
   ];

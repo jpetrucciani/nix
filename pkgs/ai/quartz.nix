@@ -11,6 +11,7 @@
 , python3
 , cudaPackages
 , hax
+, refresh_quartz
 }:
 let
   inherit (stdenv.hostPlatform) isDarwin isLinux isx86_64;
@@ -48,18 +49,18 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "quartz";
-  version = "0.1.1";
+  version = "0.1.2";
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "quartz";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-c0k9JBAhkctF3UCZKFo6x9LfpZHQ6+nicFNmm6hvUYU=";
+    hash = "sha256-D1KqaQf+NVf0UMjYxIsWOU/drZMwzSiNq53ZXrAcXMw=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/rust";
 
-  cargoHash = "sha256-L7HC0N3GlBB80uXu9M1OfdbTP9iETORMJcnzJXNgWFE=";
+  cargoHash = "sha256-L2iy5Etu941aZSibnxrfOWZckiYZPAZOY3Gqa9F2QdA=";
 
   cargoBuildFlags = [
     "-p"
@@ -114,7 +115,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     runHook postInstallCheck
   '';
 
-  passthru = lib.optionalAttrs (isLinux && isx86_64) {
+  passthru = {
+    refreshScript = refresh_quartz;
+    updateScript = lib.getExe refresh_quartz;
+  } // lib.optionalAttrs (isLinux && isx86_64) {
     cuda = wrapCuda {
       package = finalAttrs.finalPackage;
       isWSL = false;
