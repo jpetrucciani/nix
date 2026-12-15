@@ -97,22 +97,23 @@ let
   ];
   runtimeLibraryPath = lib.makeLibraryPath [ libopus ];
 
-  webappDist = stdenv.mkDerivation {
+  webappDist = stdenv.mkDerivation (finalAttrs: {
     pname = "hermes-agent-webapp";
     inherit version src;
 
+    pnpmWorkspaces = [ "{./apps/desktop}..." ];
+
     pnpmDeps = fetchPnpmDeps {
-      pname = "hermes-agent-webapp";
-      inherit version src pnpm;
-      fetcherVersion = 4;
+      inherit (finalAttrs) pname version src pnpmWorkspaces;
+      inherit pnpm;
+      fetcherVersion = 5;
       prePnpmInstall = ''
         export NIX_NPM_REGISTRY=''${NIX_NPM_REGISTRY:-https://registry.npmjs.org/}
         export PATH=${nodejs_26}/bin:$PATH
       '';
-      hash = "sha256-xTIR8dmv9h3YcxraJ4V++ew9wLYut/1ECBzUeY0bHMs=";
+      hash = "sha256-NNBUCpLmbqEO+18Q2MIepELepAM8U4G2WuR90md4jZ0=";
     };
 
-    pnpmWorkspaces = [ "{./apps/desktop}..." ];
     ELECTRON_SKIP_BINARY_DOWNLOAD = 1;
 
     nativeBuildInputs = [
@@ -137,7 +138,7 @@ let
       test -s "$out/index.html"
       runHook postInstall
     '';
-  };
+  });
 in
 stdenv.mkDerivation {
   inherit version src;
