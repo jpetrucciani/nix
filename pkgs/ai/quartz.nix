@@ -3,6 +3,7 @@
 , stdenv
 , rustPlatform
 , fetchFromGitHub
+, installShellFiles
 , makeBinaryWrapper
 , symlinkJoin
 , curl
@@ -13,6 +14,7 @@
 }:
 let
   inherit (stdenv.hostPlatform) isDarwin isLinux isx86_64;
+  canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
   features =
     lib.optional (isLinux && isx86_64) "cuda"
     ++ lib.optional isDarwin "metal";
@@ -46,18 +48,18 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "quartz";
-  version = "0.1.0-unstable-2026-12-10";
+  version = "0.1.1";
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "quartz";
-    rev = "20c9b36b214be968c9ca30c63e0b559f6b375f26";
-    hash = "sha256-du7941T7ruf5XWA1s/Ez2F47xI27QdkEu+rZzyFm7BY=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-c0k9JBAhkctF3UCZKFo6x9LfpZHQ6+nicFNmm6hvUYU=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/rust";
 
-  cargoHash = "sha256-KxwpRnlOxlNiiRkT13MCBm6mWjLnvXvlOxY737Wbzfc=";
+  cargoHash = "sha256-L7HC0N3GlBB80uXu9M1OfdbTP9iETORMJcnzJXNgWFE=";
 
   cargoBuildFlags = [
     "-p"
@@ -85,20 +87,30 @@ rustPlatform.buildRustPackage (finalAttrs: {
     (lib.concatStringsSep "," features)
   ];
 
-  nativeBuildInputs = [ makeBinaryWrapper ];
+  nativeBuildInputs = [ installShellFiles makeBinaryWrapper ];
   nativeCheckInputs = [ python3 ];
 
   postInstall = ''
     install -Dm644 ../LICENSE "$out/share/licenses/quartz/LICENSE"
+  '' + lib.optionalString canExecute ''
+    installShellCompletion --cmd quartz \
+      --bash <("$out/bin/quartz" completions bash) \
+      --fish <("$out/bin/quartz" completions fish) \
+      --zsh <("$out/bin/quartz" completions zsh)
+  '' + ''
     wrapProgram "$out/bin/quartz" \
       --prefix PATH : "${lib.makeBinPath [ curl ffmpeg-headless python3 ]}"
   '';
 
-  doInstallCheck = true;
+  doInstallCheck = canExecute;
   installCheckPhase = ''
     runHook preInstallCheck
+    "$out/bin/quartz" --version | grep -Fx "quartz ${finalAttrs.version}"
     "$out/bin/quartz" --help >/dev/null
     "$out/bin/quartz" serve --help >/dev/null
+    test -s "$out/share/bash-completion/completions/quartz.bash"
+    test -s "$out/share/fish/vendor_completions.d/quartz.fish"
+    test -s "$out/share/zsh/site-functions/_quartz"
     runHook postInstallCheck
   '';
 
@@ -116,6 +128,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   meta = {
     description = "Pure-Rust dual-head multimodal inference server for Gemma 4";
     homepage = "https://github.com/jpetrucciani/quartz";
+    changelog = "https://github.com/jpetrucciani/quartz/blob/v${finalAttrs.version}/CHANGELOG.md";
     license = lib.licenses.mit;
     maintainers = [ lib.maintainers.jpetrucciani ];
     mainProgram = "quartz";

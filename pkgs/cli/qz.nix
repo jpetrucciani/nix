@@ -1,24 +1,29 @@
 # [`qz`](https://github.com/jpetrucciani/quartz) is the pure-Rust multimodal CLI client for Quartz servers.
 { lib
+, stdenv
 , rustPlatform
 , fetchFromGitHub
+, installShellFiles
 , makeBinaryWrapper
 , ffmpeg-headless
 }:
+let
+  canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
+in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "qz";
-  version = "0.1.0-unstable-2026-12-10";
+  version = "0.1.1";
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "quartz";
-    rev = "20c9b36b214be968c9ca30c63e0b559f6b375f26";
-    hash = "sha256-du7941T7ruf5XWA1s/Ez2F47xI27QdkEu+rZzyFm7BY=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-c0k9JBAhkctF3UCZKFo6x9LfpZHQ6+nicFNmm6hvUYU=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/rust";
 
-  cargoHash = "sha256-KxwpRnlOxlNiiRkT13MCBm6mWjLnvXvlOxY737Wbzfc=";
+  cargoHash = "sha256-L7HC0N3GlBB80uXu9M1OfdbTP9iETORMJcnzJXNgWFE=";
 
   cargoBuildFlags = [
     "-p"
@@ -30,26 +35,36 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "qz-cli"
   ];
 
-  nativeBuildInputs = [ makeBinaryWrapper ];
+  nativeBuildInputs = [ installShellFiles makeBinaryWrapper ];
 
   postInstall = ''
     install -Dm644 ../LICENSE "$out/share/licenses/qz/LICENSE"
+  '' + lib.optionalString canExecute ''
+    installShellCompletion --cmd qz \
+      --bash <("$out/bin/qz" completions bash) \
+      --fish <("$out/bin/qz" completions fish) \
+      --zsh <("$out/bin/qz" completions zsh)
+  '' + ''
     wrapProgram "$out/bin/qz" \
       --prefix PATH : "${lib.makeBinPath [ ffmpeg-headless ]}"
   '';
 
-  doInstallCheck = true;
+  doInstallCheck = canExecute;
   installCheckPhase = ''
     runHook preInstallCheck
-    "$out/bin/qz" --version | grep -Fx 'qz 0.1.0'
+    "$out/bin/qz" --version | grep -Fx "qz ${finalAttrs.version}"
     "$out/bin/qz" --help >/dev/null
     HOME="$TMPDIR/home" "$out/bin/qz" config show >/dev/null
+    test -s "$out/share/bash-completion/completions/qz.bash"
+    test -s "$out/share/fish/vendor_completions.d/qz.fish"
+    test -s "$out/share/zsh/site-functions/_qz"
     runHook postInstallCheck
   '';
 
   meta = {
     description = "Pure-Rust multimodal CLI client for Quartz inference servers";
     homepage = "https://github.com/jpetrucciani/quartz";
+    changelog = "https://github.com/jpetrucciani/quartz/blob/v${finalAttrs.version}/CHANGELOG.md";
     license = lib.licenses.mit;
     maintainers = [ lib.maintainers.jpetrucciani ];
     mainProgram = "qz";
