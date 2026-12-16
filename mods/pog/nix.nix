@@ -8,7 +8,7 @@ in
 rec {
   nixup =
     let
-      version = "0.0.15";
+      version = "0.0.16";
       updatePinFilter = ''
         def blocks:
           [match("fetchTarball\\s*\\{[^{}]*\\}"; "g")];
@@ -102,7 +102,6 @@ rec {
             printf '%s' "$1" | ${jaq} -Rs .
           }
           name_nix=$(nix_string "$name")
-          source_name_nix=$(nix_string "$name-source")
 
           if ${h.flag "update"} && ${h.var.notEmpty "srcpath"}; then
             die "--update and --srcpath cannot be used together"
@@ -186,7 +185,23 @@ rec {
           if [ "$with_uv" = "1" ]; then
             extra_env_overrides="// uvEnv.uvEnvVars"
             uv="uv = [uv uvEnv];"
-            uv_top="uvEnv = pkgs.uv-nix.mkEnv {${"\n"}inherit name; python = pkgs.python313; workspaceRoot = pkgs.hax.filterSrc { name = $source_name_nix; path = ./.; }; pyprojectOverrides = final: prev: { }; };${"\n"}"
+            uv_top='uvEnv = pkgs.uv-nix.mkEnv {
+              inherit name;
+              python = pkgs.python314;
+              gitignore = false;
+              workspaceRoot =
+                let
+                  fs = pkgs.lib.fileset;
+                in
+                fs.toSource {
+                  root = ./.;
+                  fileset = fs.unions [
+                    ./uv.lock
+                    ./pyproject.toml
+                  ];
+                };
+              pyprojectOverrides = final: prev: { };
+            };'
             gitignore="$gitignore${"\n"}# python${"\n"}${gitignore.python}"
           fi
           vlang=""
@@ -288,7 +303,7 @@ rec {
           version = "0.0.1"
           description = ""
           authors = []
-          requires-python = ">=3.13,<3.14"
+          requires-python = ">=3.14,<3.15"
           dependencies = []
 
           [tool.uv]

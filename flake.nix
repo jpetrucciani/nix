@@ -259,7 +259,6 @@
             pkgs.openssl
             pkgs.pkg-config
             pkgs.postgresql_16
-            pkgs.python313
             pkgs.python314
             pkgs.ruff
             pkgs.shards
