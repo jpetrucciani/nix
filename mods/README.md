@@ -82,6 +82,10 @@ Provides `stinkyJdk`, which adds certificates to a JDK trust store.
 
 Shared formatter settings and wrapper for cfg's `jfmt` package and the CI formatter.
 
+### [jix.nix](./jix.nix)
+
+Native `builtins.jix.*` acceleration overlay with upstream Nix fallbacks. Exposes `jixLib` and accelerates `lib.recursiveUpdate` and `lib.generators.toTOML` when evaluating with `jix`.
+
 ### [lang.nix](./lang.nix)
 
 This overlay provides new helpers for programming languages (like [vlang](https://vlang.io/) and [nim](https://nim-lang.org)). These helpers provide a default set of packages, and a way to build environments that link these packages into the build environment.
