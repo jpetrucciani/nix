@@ -10,7 +10,7 @@ final: prev:
 let
   jix = builtins.jix or { };
   hasJix = builtins ? jix;
-  lib = prev.lib;
+  inherit (prev) lib;
 
   # Pure-Nix fallbacks (used automatically when evaluating with upstream `nix`)
   fallbackToYAML = lib.generators.toYAML { };
@@ -121,14 +121,15 @@ in
   # (complete no-op under upstream `nix`, preserving exact compatibility)
   lib =
     if hasJix then
-      prev.lib.extend (_lfinal: lprev: {
-        recursiveUpdate = jix.deepMerge or lprev.recursiveUpdate;
-        generators = lprev.generators // {
-          toTOML = opts: val:
-            if opts == { } && jix ? toTOML then jix.toTOML val
-            else lprev.generators.toTOML opts val;
-        };
-      })
+      prev.lib.extend
+        (_lfinal: lprev: {
+          recursiveUpdate = jix.deepMerge or lprev.recursiveUpdate;
+          generators = lprev.generators // {
+            toTOML = opts: val:
+              if opts == { } && jix ? toTOML then jix.toTOML val
+              else lprev.generators.toTOML opts val;
+          };
+        })
     else
       prev.lib;
 }

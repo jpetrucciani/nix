@@ -60,7 +60,60 @@ in
     };
 
     programs.nix-ld.enable = true;
-    system.stateVersion = lib.mkDefault "26.05";
+    system = {
+      stateVersion = lib.mkDefault "26.05";
+      # Migrate nixos-wsl's /bin entries (and clean up any leftover /.bin.tmp
+      # directory from an interrupted migration) before NixOS's merged-/usr
+      # binsh script swaps /bin -> usr/bin and rmdir's the old /bin directory.
+      activationScripts = {
+        wslBinshMigration = {
+          deps = [ "stdio" ];
+          text = ''
+            if [ -d /bin ] && [ ! -L /bin ]; then
+              mkdir -p -m 0755 /usr/bin
+              for entry in /bin/*; do
+                if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
+                  continue
+                fi
+                name="''${entry#/bin/}"
+                if [ "$name" = "sh" ]; then
+                  continue
+                fi
+                if [ -L "$entry" ] || [ -f "$entry" ]; then
+                  if [ ! -e "/usr/bin/$name" ] && [ ! -L "/usr/bin/$name" ]; then
+                    cp -a "$entry" "/usr/bin/$name"
+                  fi
+                  rm -f "$entry"
+                fi
+              done
+            fi
+
+            if [ -d /.bin.tmp ] && [ ! -L /.bin.tmp ]; then
+              mkdir -p -m 0755 /usr/bin
+              for entry in /.bin.tmp/*; do
+                if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
+                  continue
+                fi
+                name="''${entry#/.bin.tmp/}"
+                if [ "$name" = "sh" ] || [ "$name" = "bin" ]; then
+                  rm -f "$entry"
+                  continue
+                fi
+                if [ -L "$entry" ] || [ -f "$entry" ]; then
+                  if [ ! -e "/usr/bin/$name" ] && [ ! -L "/usr/bin/$name" ]; then
+                    cp -a "$entry" "/usr/bin/$name"
+                  fi
+                  rm -f "$entry"
+                fi
+              done
+              rmdir /.bin.tmp
+            fi
+          '';
+        };
+        binsh.deps = [ "wslBinshMigration" ];
+        populateBin.deps = lib.mkIf config.wsl.populateBin [ "binsh" ];
+      };
+    };
 
     users.users.jacobi = {
       description = lib.mkDefault "jacobi";
