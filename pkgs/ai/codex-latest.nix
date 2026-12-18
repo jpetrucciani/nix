@@ -7,8 +7,8 @@
 , stdenv
 }:
 let
-  version = "0.178.0";
-  buildCommit = "1009efd55b938f3e7c7e04d2ca19e4e54b2d389d";
+  version = "0.179.0";
+  buildCommit = "def35dcf1e9d26e96d542cbe87d9db15d088cb6b";
   v8Version = "152.2.0";
   v8ReleaseBase = "https://github.com/openai/codex/releases/download/rusty-v8-v${v8Version}";
   v8ArchiveHashes = {
@@ -31,7 +31,7 @@ let
     owner = "openai";
     repo = "codex";
     tag = "rust-v${version}";
-    hash = "sha256-ls/Hb3jtxm2XpWPpIh3cDmAgs0PDv65oMxF1vXmSkLQ=";
+    hash = "sha256-TXyJ7yfTp+hUZq0/7djwULjuhhJlfwqnyLkERGzMG1s=";
   };
   librustyV8 = fetchurl {
     name = "librusty_v8-${v8Version}";
@@ -64,7 +64,7 @@ codex.overrideAttrs (old: {
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit src;
     sourceRoot = "${src.name}/codex-rs";
-    hash = "sha256-X6rgy9ZvkJ4GN/eRWI27JNqSjzdhFUaQMR9JqZCuKIU=";
+    hash = "sha256-eiAMnE6RaK460fMjfj/slbeb/56I/XfQ2gDLvv2NGE0=";
   };
 
   env = builtins.removeAttrs (old.env or { }) [ "LK_CUSTOM_WEBRTC" ] // {
