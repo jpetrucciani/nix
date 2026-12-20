@@ -298,6 +298,13 @@ let
 
   enabled = filterAttrs (_: i: i.enable) cfg.instances;
 
+  # Wrap codex-acp so it always drives `pkgs.codex-latest` instead of whatever older codex store
+  # path `codex-acp`'s upstream wrapper was originally built against.
+  codexAcpWrapped = pkgs.writeShellScriptBin "codex-acp" ''
+    export CODEX_PATH="''${CODEX_PATH:-${lib.getExe' pkgs.codex-latest "codex"}}"
+    exec ${lib.getExe' pkgs.codex-acp "codex-acp"} "$@"
+  '';
+
   harnessToml = name: h: {
     inherit name;
     inherit (h) protocol command models;
@@ -562,13 +569,25 @@ in
         packages = mkDefault (with pkgs; [ claude-agent-acp claude-code ]);
       };
       codex = {
+        # codex-acp ignores CLI `--model` flags and selects models over ACP (`session/set_config_option`).
         command = mkDefault [ "codex-acp" ];
-        packages = mkDefault (with pkgs; [ codex-acp codex-latest ]);
+        modelArgs = mkDefault [ ];
+        packages = mkDefault [ codexAcpWrapped pkgs.codex-latest ];
+        # ChatGPT OAuth refresh tokens are single-use rotated in ~/.codex/auth.json; serializing
+        # codex runs inside a container prevents parallel processes from invalidating each other.
+        maxConcurrent = mkDefault 1;
         # The container is the sandbox and tumbler approves every permission request, so
         # codex's own sandbox and approval reviews only slow runs down. Everything else (model,
         # reasoning effort, ...) lives in ~/.codex/config.toml in the persistent home, where
         # you and the agent can change it; `env.CODEX_CONFIG` (JSON) pins settings from Nix.
         env.INITIAL_AGENT_MODE = mkDefault "agent-full-access";
+      };
+      agy = {
+        # Antigravity CLI over ACP; models are selected via ACP `session/set_config_option`
+        # rather than `--model` CLI flags (which `agy acp` does not take).
+        command = mkDefault [ "agy" "acp" "--dangerously-skip-permissions" "--disable-telemetry" ];
+        modelArgs = mkDefault [ ];
+        packages = mkDefault (with pkgs; [ antigravity-cli ]);
       };
     };
 
