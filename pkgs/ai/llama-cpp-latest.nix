@@ -8,7 +8,7 @@
 , refresh_llama-cpp_latest
 }:
 let
-  version = "13093";
+  version = "13526";
 in
 (llama-cpp.override {
   inherit cudaPackages cudaSupport;
@@ -20,7 +20,7 @@ in
     owner = "ggml-org";
     repo = "llama.cpp";
     tag = "b${version}";
-    hash = "sha256-OaQ7Spg6ULRK+8335Tjd8Ig2dY1zaQRf/VmWH6IrPsY=";
+    hash = "sha256-m0732v+jj+Dm1/i+Z6RIGritUcrYLRvlUhU7vB9hkCc=";
     leaveDotGit = true;
     postFetch = ''
       git -C "$out" rev-parse --short HEAD > $out/COMMIT
@@ -29,7 +29,7 @@ in
   };
 
   npmRoot = "ui/apps/chat";
-  npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+  npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw=";
 
   # GGML loads NVML from the NVIDIA driver at runtime.
   buildInputs = old.buildInputs ++ lib.optional cudaSupport cudaPackages.cuda_nvml_dev.include;
