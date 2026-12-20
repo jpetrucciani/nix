@@ -298,13 +298,6 @@ let
 
   enabled = filterAttrs (_: i: i.enable) cfg.instances;
 
-  # Wrap codex-acp so it always drives `pkgs.codex-latest` instead of whatever older codex store
-  # path `codex-acp`'s upstream wrapper was originally built against.
-  codexAcpWrapped = pkgs.writeShellScriptBin "codex-acp" ''
-    export CODEX_PATH="''${CODEX_PATH:-${lib.getExe' pkgs.codex-latest "codex"}}"
-    exec ${lib.getExe' pkgs.codex-acp "codex-acp"} "$@"
-  '';
-
   harnessToml = name: h: {
     inherit name;
     inherit (h) protocol command models;
@@ -564,15 +557,18 @@ in
     # and keep the rest.
     services.bezel-tumbler.harnesses = {
       claude = {
-        command = mkDefault [ "claude-agent-acp" ];
+        # Absolute store path so a repo's dev shell (`default.nix`) cannot shadow the worker's adapter.
+        command = mkDefault [ (lib.getExe' pkgs.claude-agent-acp "claude-agent-acp") ];
         modelEnv = mkDefault "ANTHROPIC_MODEL";
         packages = mkDefault (with pkgs; [ claude-agent-acp claude-code ]);
       };
       codex = {
-        # codex-acp ignores CLI `--model` flags and selects models over ACP (`session/set_config_option`).
-        command = mkDefault [ "codex-acp" ];
+        # Absolute store path prevents repo dev shells (e.g. older `codex-acp` on PATH) from
+        # shadowing the container's `codex-acp-latest` + `codex-latest`. `codex-acp` ignores CLI
+        # `--model` flags and selects models over ACP (`session/set_config_option`).
+        command = mkDefault [ (lib.getExe pkgs.codex-acp-latest) ];
         modelArgs = mkDefault [ ];
-        packages = mkDefault [ codexAcpWrapped pkgs.codex-latest ];
+        packages = mkDefault [ pkgs.codex-acp-latest pkgs.codex-latest ];
         # ChatGPT OAuth refresh tokens are single-use rotated in ~/.codex/auth.json; serializing
         # codex runs inside a container prevents parallel processes from invalidating each other.
         maxConcurrent = mkDefault 1;
@@ -585,7 +581,7 @@ in
       agy = {
         # Antigravity CLI over ACP; models are selected via ACP `session/set_config_option`
         # rather than `--model` CLI flags (which `agy acp` does not take).
-        command = mkDefault [ "agy" "acp" "--dangerously-skip-permissions" "--disable-telemetry" ];
+        command = mkDefault [ (lib.getExe' pkgs.antigravity-cli "agy") "acp" "--dangerously-skip-permissions" "--disable-telemetry" ];
         modelArgs = mkDefault [ ];
         packages = mkDefault (with pkgs; [ antigravity-cli ]);
       };

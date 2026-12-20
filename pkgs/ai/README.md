@@ -25,6 +25,10 @@ live in [clef-flash-server](https://github.com/jpetrucciani/clef-flash-server); 
 The release includes fast CUDA kernels and automatic batching. Build with
 `nix build .#clef-flash-server`; WSL driver support is available as `clef-flash-server.wsl`.
 
+### [codex-acp-latest.nix](./codex-acp-latest.nix)
+
+Latest packaged [`@agentclientprotocol/codex-acp`](https://github.com/agentclientprotocol/codex-acp) ACP adapter, wrapped to invoke `codex-latest` instead of upstream nixpkgs's older `codex`.
+
 ### [codex-latest.nix](./codex-latest.nix)
 
 Latest packaged Codex release with its matching Rusty V8 archive and generated binding. Run `nix run .#codex-latest.refreshScript` to refresh and validate it.
