@@ -50,6 +50,8 @@ rec {
     };
   vlang = prev.vlang.overrideAttrs (_: { passthru.withPackages = vWithPackages; });
 
+  buildTektite = final.callPackage ./lang/build-tektite.nix { };
+
   pycdc = stdenv.mkDerivation {
     name = "pycdc";
     src = fetchFromGitHub {

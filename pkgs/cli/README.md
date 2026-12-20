@@ -20,6 +20,7 @@ For the complete list, browse [`pkgs/cli`](./).
   Linux uses packaged Chromium by default. On macOS, install Google Chrome in `/Applications` or set `KB_CHROME`.
   On either platform, `KB_CHROME=/path/to/browser` selects a different browser.
 - [t-rs.nix](./t-rs.nix): concise text transformation language.
+- [tektite.nix](./tektite.nix): Tektite systems programming language compiler, standard library, and bundled cross-target runtime sysroots (prebuilt GitHub release with `mkGitHubReleaseUpdater`; use `buildTektite` from `mods/lang.nix` to build Tektite packages).
 
 ### Cloud and Infrastructure
 

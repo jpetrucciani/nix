@@ -262,6 +262,7 @@
             pkgs.python314
             pkgs.ruff
             pkgs.shards
+            pkgs.tektite
             pkgs.terraform
             pkgs.terraform-ls
             pkgs.terrascan
@@ -313,7 +314,7 @@
                 run_case default
                 run_case web-and-data --with_bun --with_node --with_golang --with_python --with_uv --with_terraform --with_db_pg --with_db_redis
                 test -s "$TMPDIR/case-web-and-data/pyproject.toml"
-                run_case systems --with_crystal --with_dotnet --with_elixir --with_java --with_nim --with_ocaml --with_vlang --with_nvidia
+                run_case systems --with_crystal --with_dotnet --with_elixir --with_java --with_nim --with_ocaml --with_tektite --with_vlang --with_nvidia
 
                 for removed_flag in --with_ruby --with_php; do
                   if nixup --srcpath "$src_dir" "$removed_flag" >/dev/null 2>&1; then

@@ -25,6 +25,7 @@
     .db
     .direnv
     /result*
+    /tmp
   '';
   node = ''
     node_modules/
@@ -115,6 +116,9 @@
     target/
     **/*.rs.bk
     *.pdb
+  '';
+  tektite = ''
+    target/
   '';
   terraform = ''
     **/.terraform/*

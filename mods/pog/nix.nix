@@ -64,6 +64,7 @@ rec {
         with_ocaml = "include an ocaml environment";
         with_python = "include a python with packages";
         with_rust = "include rust";
+        with_tektite = "include tektite compiler and static musl linker";
         with_terraform = "include terraform";
         with_uv = "include python using uv2nix";
         with_vlang = "include a vlang with dependencies";
@@ -175,6 +176,13 @@ rec {
             toplevel="target = \"x86_64-unknown-linux-musl\";${"\n"}rust = pkgs.rust-bin.selectLatestNightlyWith (toolchain: toolchain.default.override {${"\n"}extensions = [ \"rust-src\" \"rustc-dev\" \"rust-analyzer\" ];${"\n"}targets = [ target ];${"\n"}});${"\n"}rustPlatform = pkgs.makeRustPlatform {${"\n"}cargo = rust;${"\n"}rustc = rust;${"\n"}};${"\n"}$toplevel"
             gitignore="$gitignore${"\n"}# rust${"\n"}${gitignore.rust}"
           fi
+          tektite=""
+          if [ "$with_tektite" = "1" ]; then
+            tektite="tektite = [tektite] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [pkgs.pkgsStatic.stdenv.cc];"
+            toplevel="tektiteEnv = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (let cc = \"\''${pkgs.pkgsStatic.stdenv.cc}/bin/\''${pkgs.pkgsStatic.stdenv.cc.targetPrefix}cc\"; key = if pkgs.stdenv.hostPlatform.isAarch64 then \"TEKTITE_CC_AARCH64_UNKNOWN_LINUX_MUSL\" else \"TEKTITE_CC_X86_64_UNKNOWN_LINUX_MUSL\"; in { \''${key} = cc; });${"\n"}$toplevel"
+            extra_env_overrides="$extra_env_overrides // tektiteEnv"
+            gitignore="$gitignore${"\n"}# tektite${"\n"}${gitignore.tektite}"
+          fi
           terraform=""
           if [ "$with_terraform" = "1" ]; then
             terraform="terraform = [terraform${"\n"}terraform-ls terrascan];"
@@ -183,7 +191,7 @@ rec {
           uv=""
           uv_top=""
           if [ "$with_uv" = "1" ]; then
-            extra_env_overrides="// uvEnv.uvEnvVars"
+            extra_env_overrides="$extra_env_overrides // uvEnv.uvEnvVars"
             uv="uv = [uv uvEnv];"
             uv_top='uvEnv = pkgs.uv-nix.mkEnv {
               inherit name;
@@ -282,7 +290,7 @@ rec {
                 cli = [
                   jfmt
                   nixup
-                ]; ''${bun} ''${crystal} ''${elixir} ''${golang} ''${nim} ''${node} ''${ocaml} ''${dotnet} ''${java} ''${py} ''${rust} ''${terraform} ''${uv} ''${vlang}
+                ]; ''${bun} ''${crystal} ''${elixir} ''${golang} ''${nim} ''${node} ''${ocaml} ''${dotnet} ''${java} ''${py} ''${rust} ''${tektite} ''${terraform} ''${uv} ''${vlang}
                 scripts = pkgs.lib.attrsets.attrValues scripts;
               };
 

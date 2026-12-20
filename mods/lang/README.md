@@ -6,6 +6,10 @@ This directory contains package sets for specific languages that I overlay funct
 
 ## In this directory
 
+### [build-tektite.nix](./build-tektite.nix)
+
+Provides `buildTektite`, a Nix builder for Tektite packages and workspaces with zero-IFD `tektite.lock` git dependency resolution, eval-time capability checks, and static musl linking on Linux.
+
 ### [nim-packages.nix](./nim-packages.nix)
 
 This derivation contains a chunk of popular packages from [nim's nimble package directory](https://nimble.directory/). It is referenced by `nim.withPackages`.
