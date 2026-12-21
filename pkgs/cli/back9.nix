@@ -9,7 +9,7 @@
 , nix-update-script
 }:
 let
-  version = "0.2.1";
+  version = "0.2.2";
   canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
   bins = [
     "fore"
@@ -26,7 +26,7 @@ buildTektite {
     owner = "jpetrucciani";
     repo = "back9";
     tag = "v${version}";
-    hash = "sha256-chCOtFSFLWmQ7XyfjTg+Jh9wJJ/bEL6qKhx/z5yimsc=";
+    hash = "sha256-OYukSkaXDdBBx3mXEIJCO+IyqUG9M+UCXYVNM3ErxSg=";
   };
 
   nativeBuildInputs = [ installShellFiles ];
