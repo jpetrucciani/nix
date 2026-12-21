@@ -37,6 +37,10 @@ Selects the stable NVIDIA driver with the `nvidia-smi` ELF mapping workaround us
 
 Provides a persistent reverse-ssh systemd service via `services.ssh-remote-bind.*` options.
 
+### [tekbox.nix](./tekbox.nix)
+
+Installs `tekbox` (with shell completions and manpage) under `conf.tekbox.*`, with optional opt-in applet symlinks (`conf.tekbox.applets`), an isolated `/etc/tekbox/bin` symlink directory, and optional `tekbox-sh` shell registration.
+
 ### [wsl-nvidia.nix](./wsl-nvidia.nix)
 
 Shared WSL2, CUDA environment, Docker CDI, and NFS defaults enabled via `conf.wsl-nvidia.enable` for GPU-backed WSL hosts (`voyager`, `milkyway`).

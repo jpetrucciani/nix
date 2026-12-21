@@ -7,14 +7,14 @@
 
 rustPlatform.buildRustPackage {
   pname = "sculta";
-  version = "0.4.7-unstable-2026-12-14";
+  version = "0.4.7-unstable-2026-12-21";
   __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "wrong-nebula";
     repo = "sculta";
-    rev = "bdf85539a2b458ba50e2acd92ec8a15d3bbc048b";
-    hash = "sha256-wARFkwDU2Nafmq8dxznBtT7NU0mPcLVG7RrGdIxtm+I=";
+    rev = "f14c6cf1baee713ab3607d961cf0f3dcd3de07ca";
+    hash = "sha256-YgSAMInYG0uMiZ8cVFBPPg1Tet9ItlXWDsJ3xEtieRQ=";
   };
 
   cargoHash = "sha256-pvG3djS6tA9ewBwUBLvCJSuwLbx2B+9L6OvBCrLZpLQ=";
