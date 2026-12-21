@@ -28,22 +28,19 @@
 }@args:
 let
   inherit (stdenv.hostPlatform) isAarch64 isLinux;
+  # Preserve `pname`, `version`, and `src` in `passthroughArgs` so Nix keeps their
+  # caller attribute positions (`unsafeGetAttrPos` / `meta.position`) for `nix-update`.
   passthroughArgs = removeAttrs args [
-    "pname"
-    "version"
-    "src"
     "lockFile"
     "bin"
     "bins"
     "target"
     "static"
     "standalone"
-    "doCheck"
     "allowCapabilities"
     "extraBuildArgs"
     "extraCheckArgs"
     "nativeBuildInputs"
-    "buildInputs"
     "meta"
   ];
   resolvedLockPath =
@@ -66,7 +63,7 @@ let
     lockedPackages);
   checkedPackages =
     assert lib.assertMsg (disallowedCaps == [ ])
-      "buildTektite(${pname}): locked dependencies require ungranted capabilities: ${lib.concatStringsSep ", " disallowedCaps} (grant via allowCapabilities)";
+      "buildTektite(${pname}-${version}): locked dependencies require ungranted capabilities: ${lib.concatStringsSep ", " disallowedCaps} (grant via allowCapabilities)";
     lockedPackages;
 
   gitPackages = builtins.filter
@@ -84,7 +81,7 @@ let
         nixHash = pkg.nix_hash or pkg.hash;
         fetched =
           assert lib.assertMsg (lib.hasPrefix "sha256-" nixHash)
-            "buildTektite(${pname}): locked git dependency `${pkg.name}` is missing a `sha256-...` Nix NAR hash (`nix_hash`); re-run `tektite add` without `--no-fetch`";
+            "buildTektite(${pname}-${version}): locked git dependency `${pkg.name}` is missing a `sha256-...` Nix NAR hash (`nix_hash`); re-run `tektite add` without `--no-fetch`";
           fetchgit {
             url = lib.removePrefix "git+" (builtins.head (lib.splitString "?" pkg.source));
             rev = extractRev pkg.source;
@@ -127,9 +124,9 @@ let
     { ${envName} = ccPath; }
   );
 in
-stdenv.mkDerivation (passthroughArgs // muslCcEnv // {
-  inherit pname version src doCheck buildInputs;
-
+stdenv.mkDerivation ({
+  inherit doCheck buildInputs;
+} // passthroughArgs // muslCcEnv // {
   nativeBuildInputs = [ tektite ]
     ++ lib.optionals useLinuxMuslCc [ pkgsStatic.stdenv.cc ]
     ++ nativeBuildInputs;
