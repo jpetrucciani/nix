@@ -884,6 +884,59 @@ let
             # Note that uv2nix is _not_ using Nixpkgs buildPythonPackage.
             # It's using https://pyproject-nix.github.io/pyproject.nix/build.html
             numba = add_buildinputs (with final; [ tbb_2022 ]) _prev.numba;
+            onetick =
+              let
+                # Unselected Python version bindings bundled in onetick/dist/bin
+                # (supports Python 3.11-3.14; legacy 2.7/3.9/3.10 bindings are also shipped)
+                ignoredPythonLibs = map
+                  (v: "libpython${v}.so.1.0")
+                  (builtins.filter (v: v != python.pythonVersion) [
+                    "2.7"
+                    "3.9"
+                    "3.10"
+                    "3.11"
+                    "3.12"
+                    "3.13"
+                    "3.14"
+                  ]);
+              in
+              _prev.onetick.overrideAttrs (old: {
+                buildInputs = (old.buildInputs or [ ])
+                ++ (with final; [
+                  libcxx
+                  libkrb5
+                  libuuid
+                  nspr
+                  nss
+                  unixodbc
+                ])
+                ++ final.lib.optionals final.stdenv.hostPlatform.isLinux (with final; [
+                  linux-pam
+                  stdenv.cc.cc.lib
+                ]);
+                autoPatchelfIgnoreMissingDeps =
+                  (old.autoPatchelfIgnoreMissingDeps or [ ])
+                  ++ ignoredPythonLibs
+                  ++ [
+                    # Dormant language/storage plugins not used by the Python client
+                    "libR.so"
+                    "libperl.so"
+                    "libmat.so"
+                    "libmex.so"
+                    "libmx.so"
+                    "libfuse.so.2"
+                    "libhdfs.so.0.0.0"
+                    "libjvm.so"
+                    "libaws-cpp-sdk-core.so"
+                    "libaws-cpp-sdk-ecs.so"
+                    "libaws-cpp-sdk-s3.so"
+                    "libaws-cpp-sdk-sqs.so"
+                    "libaws-cpp-sdk-sts.so"
+                  ];
+                postFixup = (old.postFixup or "") + final.lib.optionalString final.stdenv.hostPlatform.isLinux ''
+                  ${final.lib.getExe final.patchelf} --add-rpath '$ORIGIN' "$out/${python.sitePackages}/onetick/dist/bin/libonetick.so"
+                '';
+              });
             psycopg2 = add_setuptools (_prev.psycopg2.overrideAttrs (_: {
               buildInputs = [ final.postgresql ] ++ final.lib.optionals final.stdenv.hostPlatform.isDarwin [ final.openssl ];
               postPatch = ''
