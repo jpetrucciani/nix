@@ -345,9 +345,11 @@ let
     pkgs.dockerTools.streamLayeredImage {
       name = "localhost/hermes-agent-${name}";
       tag = "nixos";
+      # When enableNix is true, /nix/store is bind-mounted read-only from the host; customisationLayer and conf keep host GC roots.
+      includeStorePaths = !instance.enableNix;
       contents = [ root (mkBashrc instance) ];
       fakeRootCommands = ''
-        mkdir -p etc tmp usr/bin var/lib/hermes/home var/tmp
+        mkdir -p etc${lib.optionalString instance.enableNix " nix/store nix/var/nix/daemon-socket"} tmp usr/bin var/lib/hermes/home var/tmp
         chmod 1777 tmp var/tmp
         printf '%s\n' 'root:x:0:0:Hermes Agent:/var/lib/hermes/home:/bin/bash' > etc/passwd
         printf '%s\n' 'root:x:0:' > etc/group
@@ -639,12 +641,21 @@ in
     environment.systemPackages = [ hermesPodman ];
 
     systemd.services = mapAttrs'
-      (name: _: nameValuePair "podman-hermes-agent-${name}" {
-        wants = [ "nix-daemon.socket" ];
-        after = [ "nix-daemon.socket" ];
-        unitConfig.RequiresMountsFor = [ "/nix/store" ];
-      })
-      (filterAttrs (_: instance: instance.enableNix) enabledInstances);
+      (
+        name: instance:
+          nameValuePair "podman-hermes-agent-${name}" (
+            {
+              # Remove the previous dangling image after `imageStream` reloads; system autoPrune only covers root's store.
+              serviceConfig.ExecStartPost = [ "-${lib.getExe config.virtualisation.podman.package} image prune -f" ];
+            }
+            // optionalAttrs instance.enableNix {
+              wants = [ "nix-daemon.socket" ];
+              after = [ "nix-daemon.socket" ];
+              unitConfig.RequiresMountsFor = [ "/nix/store" ];
+            }
+          )
+      )
+      enabledInstances;
 
     virtualisation.oci-containers = {
       backend = "podman";

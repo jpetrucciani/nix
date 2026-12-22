@@ -269,7 +269,7 @@ let
 
       tmpSize = mkOption {
         type = str;
-        default = "4g";
+        default = "16g";
         description = "Size of the /tmp tmpfs.";
       };
 
@@ -383,6 +383,8 @@ let
     pkgs.dockerTools.streamLayeredImage {
       name = "localhost/tumbler-${name}";
       tag = "nixos";
+      # /nix/store is bind-mounted read-only from the host; customisationLayer and conf still keep host GC roots.
+      includeStorePaths = false;
       contents = pkgs.buildEnv {
         name = "tumbler-${name}-root";
         paths = packages;
@@ -390,7 +392,7 @@ let
         ignoreCollisions = true;
       };
       fakeRootCommands = ''
-        mkdir -p etc/ssh tmp usr/bin var/lib/tumbler var/tmp
+        mkdir -p etc/ssh nix/store nix/var/nix/daemon-socket tmp usr/bin var/lib/tumbler var/tmp
         chmod 1777 tmp var/tmp
         cp ${gitConfig i} etc/gitconfig
         ${lib.optionalString (i.git.sshKeyFile != null) "cp ${sshConfig} etc/ssh/ssh_config"}
@@ -662,7 +664,11 @@ in
         after = [ "nix-daemon.socket" "network-online.target" ];
         unitConfig.RequiresMountsFor = [ "/nix/store" ];
         # `podman stop` waits --stop-timeout; the unit must outlast it.
-        serviceConfig.TimeoutStopSec = lib.mkForce (i.stopTimeout + 30);
+        serviceConfig = {
+          TimeoutStopSec = lib.mkForce (i.stopTimeout + 30);
+          # Remove the previous dangling image after `imageStream` reloads; system autoPrune only covers root's store.
+          ExecStartPost = [ "-${lib.getExe config.virtualisation.podman.package} image prune -f" ];
+        };
       })
       enabled;
 
