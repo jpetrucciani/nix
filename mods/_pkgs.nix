@@ -2,7 +2,7 @@
 final: prev:
 let
   inherit (builtins) pathExists readDir;
-  inherit (prev.lib) callPackageWith escapeShellArg getExe hasSuffix listToAttrs pathIsDirectory removeSuffix;
+  inherit (prev.lib) callPackageWith escapeShellArg getExe hasSuffix listToAttrs optionalString pathIsDirectory removeSuffix;
   inherit (prev.lib.attrsets) collect mapAttrs;
   inherit (prev.pkgs) callPackage;
   mkGitHubReleaseUpdater =
@@ -12,6 +12,7 @@ let
     , dataFile
     , assets
     , tagPrefix ? "v"
+    , includeSource ? false
     }:
     getExe (final.writeShellApplication {
       name = "update-${pname}";
@@ -99,6 +100,26 @@ let
               '$current | .artifacts[$system] = {name: $asset_name, sha256: $sha256}'
           )"
         done < "$assets_file"
+      '' + optionalString includeSource ''
+        current_version="$(jq -r '.version // empty' "$data_file")"
+        current_source_sha256="$(jq -r '.source.sha256 // empty' "$data_file")"
+        if [[ "$current_version" == "$version" && "$current_source_sha256" =~ ^sha256-[A-Za-z0-9+/=]+$ ]]; then
+          source_sha256="$current_source_sha256"
+        else
+          source_sha256="$(
+            nix --extra-experimental-features nix-command store prefetch-file \
+              --unpack --json --hash-type sha256 \
+              ${escapeShellArg "https://github.com/${owner}/${repo}/archive/refs/tags/"}"$tag.tar.gz" |
+              jq -er '.hash'
+          )"
+        fi
+        candidate_json="$(
+          jq -cn \
+            --argjson current "$candidate_json" \
+            --arg sha256 "$source_sha256" \
+            '$current | .source = {sha256: $sha256}'
+        )"
+      '' + ''
         printf '%s\n' "$candidate_json" | jq --sort-keys '.' > "$candidate"
 
         chmod --reference="$data_file" "$candidate"

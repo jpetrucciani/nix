@@ -13,6 +13,7 @@ For the complete list, browse [`pkgs/cli`](./).
 ### Developer Workflow
 
 - [back9.nix](./back9.nix): Plan 9-style remote compute (`fore`), `/nix/store` injection (`wedge`), and `/net` borrowing (`hook` + `back9-stub`) built from source with `buildTektite`, including bash, fish, and zsh completions and manpages.
+- [blood.nix](./blood.nix): Blood store-backed, zero-GC systems programming language compiler (`blood`, `blood-dev`, bundled `std-store`, and `BLOOD_CC` Clang wrapper; prebuilt GitHub release with `mkGitHubReleaseUpdater`).
 - [concurrently.nix](./concurrently.nix): run multiple commands in parallel.
 - [jix/](./jix/): high-performance Rust Nix evaluator, flake CLI, and instant `direnv` engine with binary-cache hash parity, built-in profiler, semantic derivation diff, linter, LSP, and bundled `$out/share/jix-direnv/direnvrc`.
   Home Manager installs `jix` and aliases `n` to it. Run `nix run .#refresh_jix` to bump both `jix` and `jix-static` together.

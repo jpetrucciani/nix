@@ -1,0 +1,20 @@
+{
+  "artifacts": {
+    "aarch64-darwin": {
+      "name": "blood-0.0.19-macos-arm64.tar.gz",
+      "sha256": "sha256-fLtV2uWdciTi0fscaiBKTTYBBcJY96ig5GNjfO2SISg="
+    },
+    "aarch64-linux": {
+      "name": "blood-0.0.19-linux-arm64.tar.gz",
+      "sha256": "sha256-JI0XnE1CwjigWrhQi13iye4yeCKQUyJ06AVjk+RtHpA="
+    },
+    "x86_64-linux": {
+      "name": "blood-0.0.19-linux-x86_64.tar.gz",
+      "sha256": "sha256-HtnBoi8mpd4EkBoM0qxOXchvx03BFRIx0wzAH4ihucg="
+    }
+  },
+  "source": {
+    "sha256": "sha256-fkkoHXXP4HP/PY4C1gzUXuVzPj5fdqMgUkXZyRf23iE="
+  },
+  "version": "0.0.19"
+}
