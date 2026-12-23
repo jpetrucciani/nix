@@ -5,22 +5,13 @@ in
 {
   imports = [
     "${modulesPath}/profiles/minimal.nix"
-    ../modules/conf/jix.nix
     ../modules/conf/wsl-nvidia.nix
     flake.nixosModules.agy-remote
     flake.nixosModules.codex-remote
     flake.nixosModules.claude-code-remote
   ];
 
-  conf = {
-    jix = {
-      enable = true;
-      enableDirenv = true;
-      overrideDirenv = true;
-      comma = true;
-    };
-    wsl-nvidia.enable = true;
-  };
+  conf.wsl-nvidia.enable = true;
   boot.tmp.useTmpfs = false;
 
   programs.nix-ld.libraries = with pkgs; [

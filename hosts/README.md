@@ -22,11 +22,11 @@ Shared account, environment, and systemd settings for the Antigravity, Codex, an
 
 ### [base.nix](./base.nix)
 
-Shared NixOS host defaults (Home Manager wiring, hostname, timezone, `NIX_HOST`, `nixPath`, sudo, `jacobi` user defaults, and base services) auto-imported by `nixosConfigurations`.
+Shared NixOS host defaults (Home Manager wiring, `conf.jix`, hostname, timezone, `NIX_HOST`, `nixPath`, sudo, `jacobi` user defaults, and base services) auto-imported by `nixosConfigurations`.
 
 ### [base_darwin.nix](./base_darwin.nix)
 
-Shared nix-darwin host defaults (Home Manager wiring, timezone, `NIX_HOST`, `darwinConfig`, `nixPath`, and `jacobi` user defaults) auto-imported by `darwinConfigurations`.
+Shared nix-darwin host defaults (Home Manager wiring, `conf.jix`, timezone, `NIX_HOST`, `darwinConfig`, `nixPath`, and `jacobi` user defaults) auto-imported by `darwinConfigurations`.
 
 ### [cy1-nix-01/](./cy1-nix-01/)
 

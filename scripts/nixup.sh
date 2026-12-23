@@ -24,9 +24,10 @@
   # shellcheck source=/dev/null
   . "$nix_profile"
 
-  # install direnv, nix-direnv
-  nix-env -f 'https://github.com/jpetrucciani/nix/archive/main.tar.gz' -iA direnv nix-direnv
-  append_once "$HOME/.direnvrc" 'source "$HOME/.nix-profile/share/nix-direnv/direnvrc"'
+  # install direnv, jix
+  nix-env -f 'https://github.com/jpetrucciani/nix/archive/main.tar.gz' -iA direnv jix
+  append_once "$HOME/.direnvrc" 'export JIX_OVERRIDE_DIRENV=1'
+  append_once "$HOME/.direnvrc" 'source "$HOME/.nix-profile/share/jix-direnv/direnvrc"'
 
   append_once "$HOME/.bashrc" ". $nix_profile"
   append_once "$HOME/.bashrc" 'eval "$(direnv hook bash)"'

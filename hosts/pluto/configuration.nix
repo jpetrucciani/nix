@@ -9,13 +9,6 @@ in
 
   security.pam.services.sudo_local.touchIdAuth = true;
 
-  conf.jix = {
-    enable = true;
-    enableDirenv = true;
-    overrideDirenv = true;
-    comma = true;
-  };
-
   users.users.jacobi.openssh.authorizedKeys.keys = with common.pubkeys; [
     galaxyboss
     milkyway

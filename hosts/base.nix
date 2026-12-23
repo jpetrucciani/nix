@@ -6,7 +6,15 @@ in
 {
   imports = [
     "${common.home-manager}/nixos"
+    ./modules/conf/jix.nix
   ];
+
+  conf.jix = {
+    enable = lib.mkDefault true;
+    enableDirenv = lib.mkDefault true;
+    overrideDirenv = lib.mkDefault true;
+    comma = lib.mkDefault true;
+  };
 
   environment.variables = {
     NIX_HOST = lib.mkDefault machine-name;

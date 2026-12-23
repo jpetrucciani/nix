@@ -111,7 +111,6 @@ final: prev:
         path = head (splitString ":" pkg.meta.position);
       in
       final.callPackage path;
-    nix-direnv = prev.nix-direnv.override { inherit (prev) nix; };
     excludeLines = f: text:
       concatStringsSep "\n" (filter (x: !f x) (splitString "\n" text));
     drvs = x:

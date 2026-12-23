@@ -34,7 +34,7 @@ let
       kubectx
     ];
     nix = [
-      nix-direnv
+      jix
       nixpkgs-fmt
       nixup
     ];

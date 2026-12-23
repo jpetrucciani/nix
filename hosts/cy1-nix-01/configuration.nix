@@ -14,7 +14,6 @@ in
     (common.tailnetSocks { ip = ts_ip; maxConnections = 200; })
     ./hardware-configuration.nix
     ../modules/conf/blackedge.nix
-    ../modules/conf/jix.nix
     ../modules/servers/bezel-tumbler.nix
     ../modules/servers/hermes-agent.nix
     ../modules/servers/titanite.nix
@@ -86,16 +85,9 @@ in
     };
   };
 
-  conf = {
-    blackedge = {
-      enable = true;
-      allowedGroups = [ "systems" ];
-    };
-    jix = {
-      enable = true;
-      enableDirenv = true;
-      overrideDirenv = true;
-    };
+  conf.blackedge = {
+    enable = true;
+    allowedGroups = [ "systems" ];
   };
 
   services = {

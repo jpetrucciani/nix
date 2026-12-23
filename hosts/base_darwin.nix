@@ -9,6 +9,13 @@ in
     "${common.home-manager}/nix-darwin"
   ];
 
+  conf.jix = {
+    enable = lib.mkDefault true;
+    enableDirenv = lib.mkDefault true;
+    overrideDirenv = lib.mkDefault true;
+    comma = lib.mkDefault true;
+  };
+
   environment = {
     darwinConfig = lib.mkDefault configPath;
     variables = {

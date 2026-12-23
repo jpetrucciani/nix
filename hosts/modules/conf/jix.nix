@@ -74,10 +74,10 @@ in
 
     comma = lib.mkOption {
       type = lib.types.bool;
-      default = false;
+      default = true;
       description = ''
         Install jix's native `,` command symlink (`bin/, -> jix`) system-wide.
-        Defaults to `false` to avoid colliding with upstream `comma` if enabled elsewhere.
+        Disable if upstream `comma` is installed elsewhere.
       '';
     };
 
