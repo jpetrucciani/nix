@@ -10,7 +10,7 @@
 , runCommandLocal
 }:
 let
-  version = "0.2.0";
+  version = "0.2.1";
   canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
 
   pkg = buildTektite {
@@ -21,7 +21,7 @@ let
       owner = "jpetrucciani";
       repo = "tekbox";
       tag = "v${version}";
-      hash = "sha256-J9lzSxuBcxV6kT+aFQ4XYvzg9jOGUH0toj/q3obx7hQ=";
+      hash = "sha256-lE4CzFMDhhaZlSOxSbynj6wXIudOdYql0vjjtdsGLH4=";
     };
 
     bin = "tekbox";
