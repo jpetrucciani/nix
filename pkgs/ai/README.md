@@ -52,6 +52,14 @@ Run `nix run .#geode.refreshScript -- VERSION` to refresh every platform artifac
 
 Pinned release version and platform hashes consumed by the package.
 
+### [glimmer-turbo.nix](./glimmer-turbo.nix)
+
+[`glimmer-turbo`](https://github.com/NevermindNilas/glimmer-turbo) is a CUDA-patched `llama.cpp` build for
+Muse Glimmer 1.5 30B with compact INT4 kernels, lossless DFlash-2 draft trees, and attention optimizations.
+It targets `sm_86` (Ampere) by default; `.ampere`, `.ada`, and `.blackwell` select `sm_86`, `sm_89`, and
+`sm_120`, or override `cudaArchitectures`. Set `SPEC_TREE_N=32` and `SPEC_TREE_GROW=0.01,0.5,0.8,0.1` with
+`llama-server` (`-np 1 -ctk q8_0 -ctv q8_0 --spec-type draft-dflash`) to enable draft-tree decoding.
+
 ### [h2o-lightning-4b](./h2o-lightning-4b/)
 
 Helpers that patch the decision shim to reject oversized input and verify context limits against a running vLLM backend.
