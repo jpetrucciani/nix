@@ -35,6 +35,7 @@ let
 
       mkdir -p "$out"
       cp -r . "$out/"
+      test -f "$out/out/Default/gen/src/bin/chrome-devtools-mcp.js"
 
       runHook postInstall
     '';
@@ -52,7 +53,7 @@ writeShellApplication {
     export CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1
     ${lib.optionalString stdenvNoCC.hostPlatform.isLinux ''export FONTCONFIG_FILE="''${FONTCONFIG_FILE:-${fontsConf}}"''}
 
-    exec ${lib.getExe bun} ${server}/build/src/bin/chrome-devtools-mcp.js \
+    exec ${lib.getExe bun} ${server}/out/Default/gen/src/bin/chrome-devtools-mcp.js \
       --headless \
       --isolated \
       --no-usage-statistics --no-performance-crux \
