@@ -8,6 +8,8 @@
 , makeWrapper
 , clang
 , lld
+, apple-sdk_15
+, darwinMinVersionHook
 , mkGitHubReleaseUpdater
 }:
 let
@@ -16,6 +18,10 @@ let
   canExecute = stdenvNoCC.buildPlatform.canExecute stdenvNoCC.hostPlatform;
   artifact = release.artifacts.${system} or (throw "blood: unsupported system ${system}");
   inherit (release) version;
+  # Keep Darwin links going through the Nix Clang wrapper so it supplies SDK and linker flags.
+  linkerArgs =
+    if isDarwin then "--set-default BLOOD_DIRECT_LD 0"
+    else ''--suffix PATH : "${lib.makeBinPath [ lld ]}"'';
   # On Linux, blood seals std-store/sysroot.k2 to the exact BLAKE3 hash of its own ELF binary.
   # Patching the ELF interpreter invalidates the shipped std-store, so we reseal std-store with
   # the patched compiler from the matching tagged source checkout.
@@ -40,6 +46,11 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [ makeWrapper ]
     ++ lib.optionals isLinux [ autoPatchelfHook ]
     ++ lib.optionals (isLinux && canExecute) [ clang lld ];
+  # Match the macOS deployment target of the shipped compiler and std-store archives.
+  buildInputs = lib.optionals isDarwin [
+    apple-sdk_15
+    (darwinMinVersionHook "15.0")
+  ];
   dontConfigure = true;
   dontBuild = true;
   # Preserve Apple Silicon code signature on macOS.
@@ -80,10 +91,10 @@ stdenvNoCC.mkDerivation {
   '') + ''
     makeWrapper "$out/libexec/blood/blood" "$out/bin/blood" \
       --set-default BLOOD_CC "${lib.getExe clang}" \
-      ${lib.optionalString isLinux ''--suffix PATH : "${lib.makeBinPath [ lld ]}"''}
+      ${linkerArgs}
     makeWrapper "$out/libexec/blood/blood-dev" "$out/bin/blood-dev" \
       --set-default BLOOD_CC "${lib.getExe clang}" \
-      ${lib.optionalString isLinux ''--suffix PATH : "${lib.makeBinPath [ lld ]}"''}
+      ${linkerArgs}
     runHook postInstall
   '';
 
