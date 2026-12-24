@@ -95,7 +95,7 @@ in
     bezel-tumbler = {
       enable = goblinReady;
       bezelUrl = "wss://bz.cobi.dev/v1/worker";
-      packages = with pkgs; [ glab jq ripgrep ];
+      packages = with pkgs; [ glab jix jq nixup ripgrep ];
       harnesses.claude.maxConcurrent = 2;
       harnesses.codex.maxConcurrent = 4;
       # `claude setup-token` in `tumbler-podman goblin shell`, saved here (persisted, hidden from agents).

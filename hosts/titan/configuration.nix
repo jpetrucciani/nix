@@ -100,7 +100,7 @@ in
     bezel-tumbler = {
       enable = bellaReady;
       bezelUrl = "wss://bz.cobi.dev/v1/worker";
-      packages = with pkgs; [ gh jq ripgrep ];
+      packages = with pkgs; [ gh jix jq nixup ripgrep ];
       harnesses.claude.maxConcurrent = 2;
       # `claude setup-token` in `tumbler-podman bella shell`, saved here (persisted, hidden from agents).
       harnesses.claude.envFiles.CLAUDE_CODE_OAUTH_TOKEN = "/var/lib/tumbler/state/claude-token";
