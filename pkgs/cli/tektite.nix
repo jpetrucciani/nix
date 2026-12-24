@@ -77,7 +77,7 @@ stdenvNoCC.mkDerivation {
 
     export TEKTITE_CACHE_DIR="$TMPDIR/tektite-cache"
     cat > "$TMPDIR/smoke.tek" <<'EOF'
-    import std::math
+    import std::io
 
     pub fn main() -> i64 {
         let _ = str_print("tektite-nix-ok")
