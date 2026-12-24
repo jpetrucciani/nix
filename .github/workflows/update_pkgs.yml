@@ -18,10 +18,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/jix-nixless-cache
-          key: ${{ runner.os }}-jix-nixless-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
-          restore-keys: |
-            ${{ runner.os }}-jix-nixless-
+          path: |
+            ${{ runner.temp }}/jix-nixless-cache/eval.redb
+            ${{ runner.temp }}/jix-nixless-cache/l2
+          key: ${{ runner.os }}-jix-nixless-l15-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
       - id: packages
         run: |
           jix_bin=$(bash .github/scripts/tool-cache.sh restore jix)

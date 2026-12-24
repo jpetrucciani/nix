@@ -116,10 +116,10 @@ jobs:
       - name: Cache jix L1.5 bytecode cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/jix-cache
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
-          restore-keys: |
-            ${{ runner.os }}-jix-
+          path: |
+            ${{ runner.temp }}/jix-cache/eval.redb
+            ${{ runner.temp }}/jix-cache/l2
+          key: ${{ runner.os }}-jix-l15-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
         env:
@@ -167,10 +167,10 @@ jobs:
       - name: Cache jix L1.5 bytecode cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/jix-cache
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
-          restore-keys: |
-            ${{ runner.os }}-jix-
+          path: |
+            ${{ runner.temp }}/jix-cache/eval.redb
+            ${{ runner.temp }}/jix-cache/l2
+          key: ${{ runner.os }}-jix-l15-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
       - name: Evaluate custom package derivations
         if: ${{ matrix.preflight == true }}
         env:

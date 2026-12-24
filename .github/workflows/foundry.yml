@@ -52,10 +52,10 @@ jobs:
       - uses: jpetrucciani/actions/nix/setup@7235e5692c8aa8906e6c1827313a0a72d3b190e3
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/jix-cache
-          key: ${{ runner.os }}-jix-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
-          restore-keys: |
-            ${{ runner.os }}-jix-
+          path: |
+            ${{ runner.temp }}/jix-cache/eval.redb
+            ${{ runner.temp }}/jix-cache/l2
+          key: ${{ runner.os }}-jix-l15-${{ hashFiles('flake.lock', 'pkgs/cli/jix-static.json') }}
       - name: skopeo fixes
         run: |
           mkdir -p /tmp/containers
