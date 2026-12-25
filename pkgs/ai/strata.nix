@@ -8,7 +8,7 @@
 , ninja
 , makeWrapper
 , autoAddDriverRunpath
-, python312
+, python3
 , cudaPackages_13_0
 , cudaArchitectures ? [ "86" ]
 , isWSL ? false
@@ -34,7 +34,7 @@ let
     platforms = [ "x86_64-linux" ];
     skipBuild = true; # CUDA builds stay out of the aggregate CI build.
   };
-  python = python312.withPackages (ps: with ps; [
+  python = python3.withPackages (ps: with ps; [
     jinja2
     numpy
     pillow

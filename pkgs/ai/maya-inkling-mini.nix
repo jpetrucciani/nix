@@ -9,7 +9,7 @@
 , ninja
 , makeWrapper
 , autoAddDriverRunpath
-, python312
+, python3
 , cudaPackages_13_0
 , cudaArchitectures ? [ "86" ]
 , isWSL ? false
@@ -24,7 +24,7 @@ let
   };
   cudaPackages = cudaPackages_13_0;
   driverWrapperArgs = lib.escapeShellArgs (lib.optionals isWSL (hax.wslCudaWrapperArgs { includeDriverTools = true; }));
-  python = python312.withPackages (ps: with ps; [
+  python = python3.withPackages (ps: with ps; [
     jinja2
     jsonschema
     numpy
