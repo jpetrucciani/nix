@@ -1,4 +1,5 @@
 { lib
+, stdenv
 , rustPlatform
 , fetchFromGitHub
 , pkg-config
@@ -30,6 +31,13 @@ rustPlatform.buildRustPackage rec {
   env = {
     ZSTD_SYS_USE_PKG_CONFIG = true;
   };
+
+  # These unit tests use assert_cmd, whose fallback lookup assumes Cargo's old build layout.
+  preCheck = ''
+    for bin in csv2arrow csv2parquet json2arrow json2parquet; do
+      export "CARGO_BIN_EXE_$bin=$PWD/target/${stdenv.hostPlatform.rust.rustcTargetSpec}/$cargoBuildType/$bin"
+    done
+  '';
 
   meta = {
     description = "A collection of handy CLI tools to convert CSV and JSON to Apache Arrow and Parquet";

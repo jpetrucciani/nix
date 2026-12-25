@@ -19,6 +19,16 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   passthru.updateScript = nix-update-script { };
 
+  # Invalid commands can exit before the CLI test helpers finish writing stdin.
+  postPatch = ''
+    substituteInPlace tests/cli.rs \
+      --replace-fail '.write_all(stdin)' '.write_all(stdin)
+        .or_else(|err| match err.kind() {
+            std::io::ErrorKind::BrokenPipe => Ok(()),
+            _ => Err(err),
+        })'
+  '';
+
   nativeBuildInputs = [
     installShellFiles
   ];
