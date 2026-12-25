@@ -25,6 +25,7 @@ let
   # On Linux, blood seals std-store/sysroot.k2 to the exact BLAKE3 hash of its own ELF binary.
   # Patching the ELF interpreter invalidates the shipped std-store, so we reseal std-store with
   # the patched compiler from the matching tagged source checkout.
+  # Seal with one worker because the serialized query proofs depend on BLOOD_JOBS.
   sourceSrc = fetchFromGitHub {
     owner = "anomalyco";
     repo = "blood";
@@ -81,7 +82,7 @@ stdenvNoCC.mkDerivation {
       cd "${sourceSrc}"
       HOME="$TMPDIR/blood-home" \
       TMPDIR="$TMPDIR/blood-tmp" \
-      BLOOD_JOBS="$NIX_BUILD_CORES" \
+      BLOOD_JOBS=1 \
       BLOOD_CC="${lib.getExe clang}" \
         "$out/libexec/blood/blood" build --std-store "$out/libexec/blood/std-store"
     )
