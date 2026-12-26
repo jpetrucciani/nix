@@ -44,6 +44,8 @@ rustPlatform.buildRustPackage {
     license = lib.licenses.mit;
     maintainers = [ lib.maintainers.jpetrucciani ];
     mainProgram = "kb";
+    # An uncached Chromium build exceeds the Linux shard timeout.
+    skipBuild = stdenv.hostPlatform.system == "x86_64-linux";
     platforms = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
   };
 }

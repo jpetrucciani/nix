@@ -76,6 +76,8 @@ writeShellApplication {
     license = lib.licenses.asl20;
     maintainers = with lib.maintainers; [ jpetrucciani ];
     mainProgram = "chrome-devtools-mcp-headless";
+    # An uncached Chromium build exceeds the Linux shard timeout.
+    skipBuild = stdenvNoCC.hostPlatform.system == "x86_64-linux";
     platforms = lib.platforms.linux ++ [ "aarch64-darwin" ];
   };
 }

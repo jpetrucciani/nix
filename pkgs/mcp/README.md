@@ -14,7 +14,8 @@ Nix pins upstream's bundled JavaScript release by version and hash, with Bun and
 Startup needs no `bunx`, npm registry access, or browser downloads; update checks, usage statistics, and CrUX requests are disabled.
 For airgapped use, transfer the complete runtime closure to the target machine with `nix copy` or `nix-store --export` / `--import`.
 Browser profiles and caches still need writable runtime storage.
-Update the MCP bundle with `nix run .#nupdate -- chrome-devtools-mcp-headless`; the scheduled package updater also includes it.
+Update the MCP bundle manually with `nix run .#nupdate -- chrome-devtools-mcp-headless`.
+The scheduled updater excludes it because building Chromium from source exceeds the x86_64 Linux CI time limit.
 The browser and Bun follow the repository's nixpkgs pin and update with the flake lock.
 
 ### [ferry.nix](./ferry.nix)
