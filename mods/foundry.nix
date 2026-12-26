@@ -276,8 +276,8 @@ let
   };
 
   # python
-  _python_pkgs = _python: (pkgs: with pkgs; [
-    ruff
+  _python_pkgs = _python: (pkgs: [
+    pkgs.ruff
     (_python.withPackages
       (p: with p; [
         black
@@ -328,6 +328,14 @@ let
     layers = [
       (_base_pkgs pkgs)
       (_python_pkgs pkgs.python314 pkgs)
+    ];
+  };
+  foundry_python_315 = foundry {
+    name = "python-3.15";
+    description = "a baseline python 3.15 image with common tools and a working nix install";
+    layers = [
+      (_base_pkgs pkgs)
+      (_python_pkgs pkgs.python315 pkgs)
     ];
   };
   foundry_k8s_aws = foundry {
@@ -500,5 +508,6 @@ in
   python312 = foundry_python_312;
   python313 = foundry_python_313;
   python314 = foundry_python_314;
+  python315 = foundry_python_315;
   zaddy = foundry_zaddy;
 }

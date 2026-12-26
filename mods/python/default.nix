@@ -1,4 +1,4 @@
-(final: prev: prev.lib.genAttrs [ "python311" "python312" "python313" "python314" ]
+(final: prev: prev.lib.genAttrs [ "python311" "python312" "python313" "python314" "python315" ]
   (pythonAttr: final.lib.fix
     (self: (prev.${pythonAttr}.override {
       inherit self;

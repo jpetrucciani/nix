@@ -41,9 +41,9 @@ jobs:
           - k8s_gcp
           - nix
           # - pypi
-          - python312
           - python313
           - python314
+          - python315
           - zaddy
     name: foundry-${{ matrix.image }}
     runs-on: ubuntu-24.04

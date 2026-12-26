@@ -1,9 +1,33 @@
 final: prev:
 let
-  inherit (final) pythonOlder;
+  inherit (final) pythonAtLeast pythonOlder;
   inherit (final.stdenv.hostPlatform) isDarwin;
 in
 rec {
+  black =
+    if pythonAtLeast "3.15" then
+      prev.black.overridePythonAttrs
+        (_: {
+          # Optional jupyter test dependency (ipython -> jedi) is disabled on Python 3.15.
+          doCheck = false;
+        }) else prev.black;
+
+  python-dotenv =
+    if pythonAtLeast "3.15" then
+      prev.python-dotenv.overridePythonAttrs
+        (_: {
+          # Check dependency ipython (-> jedi) is disabled on Python 3.15.
+          doCheck = false;
+        }) else prev.python-dotenv;
+
+  trio =
+    if pythonAtLeast "3.15" then
+      prev.trio.overridePythonAttrs
+        (_: {
+          # Check dependency jedi is disabled on Python 3.15.
+          doCheck = false;
+        }) else prev.trio;
+
   httplib2 =
     if isDarwin then
       prev.httplib2.overridePythonAttrs
