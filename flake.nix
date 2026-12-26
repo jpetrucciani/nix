@@ -206,11 +206,12 @@
           pogScripts = lib.concatLists (builtins.attrValues pogScriptGroups)
             ++ [ pkgs.hms ]
             ++ builtins.attrValues pkgs.hmx;
+          # Bash syntax checks and ShellCheck only read the source, so avoid building script dependencies.
           pogScriptSources = map
             (script:
               pkgs.writeText
                 "${script.meta.mainProgram or script.name}.bash"
-                script.text)
+                (builtins.unsafeDiscardStringContext script.text))
             pogScripts
           ++ [
             (pkgs.writeText
