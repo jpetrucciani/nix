@@ -107,7 +107,6 @@ in
         nano
         nanorc
         netcat-gnu
-        nil
         nix-info
         nix-output-monitor
         nix-prefetch-github
@@ -116,7 +115,6 @@ in
         nix-top
         nix-tree
         nix-update
-        nixd
         nixfmt
         nixpkgs-fmt
         nixpkgs-review
@@ -429,6 +427,17 @@ in
           q = ":q";
         };
       };
+    };
+    languages = {
+      language-server.jix-lsp = {
+        command = "jix-lsp";
+      };
+      language = [
+        {
+          name = "nix";
+          language-servers = [ "jix-lsp" ];
+        }
+      ];
     };
   };
 
