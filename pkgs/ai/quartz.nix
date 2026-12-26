@@ -49,18 +49,18 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "quartz";
-  version = "0.1.2";
+  version = "0.2.0";
 
   src = fetchFromGitHub {
     owner = "jpetrucciani";
     repo = "quartz";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-D1KqaQf+NVf0UMjYxIsWOU/drZMwzSiNq53ZXrAcXMw=";
+    hash = "sha256-hxgxy8PhG24V6wiMT7I/af2/dcUmY5ZH95wEaxfKMeo=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/rust";
 
-  cargoHash = "sha256-L2iy5Etu941aZSibnxrfOWZckiYZPAZOY3Gqa9F2QdA=";
+  cargoHash = "sha256-K6Vd4EVfgbsS6njrjtLz/l64JCE6fI8y8j2jKcUiQyE=";
 
   cargoBuildFlags = [
     "-p"
