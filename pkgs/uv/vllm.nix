@@ -7,8 +7,8 @@
 , clang
 , ninja
 , mkVllmRefresh
-, version ? "0.35.0"
-, lockHash ? "sha256-kdCKLFIgjEeLpbHP35r7gYDEXrjTObh7t0eKsPRVr9Q="
+, version ? "0.36.0"
+, lockHash ? "sha256-RXM/JoOqiYOumPO6N6saDIRT6g9/87WzeJ9b+235o14="
 , isWSL ? false
 , includePin ? false
 }@args:
