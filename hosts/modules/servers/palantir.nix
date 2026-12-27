@@ -25,13 +25,21 @@ let
       "";
   rev = lib.removeSuffix "-dirty" rawRev;
   dirty =
-    if cfg.gitRev != "" then
+    if cfg.dirty != null then
+      cfg.dirty
+    else if cfg.gitRev != "" then
       lib.hasSuffix "-dirty" cfg.gitRev
     else if flake != null then
       !(flake ? rev)
     else
       true;
-  builtAt = if flake != null && flake ? lastModifiedDate then flake.lastModifiedDate else "";
+  builtAt =
+    if cfg.builtAt != "" then
+      cfg.builtAt
+    else if flake != null && flake ? lastModifiedDate then
+      flake.lastModifiedDate
+    else
+      "";
   args = [
     "${cfg.package}/bin/palantir"
     "--saruman"
@@ -105,6 +113,24 @@ in
       description = "Optional explicit Git commit SHA override (for non-flake builds where `flake` is unavailable).";
     };
 
+    dirty = lib.mkOption {
+      type = lib.types.nullOr lib.types.bool;
+      default = null;
+      description = "Optional dirty working tree override (defaults to `gitRev` `-dirty` suffix or flake cleanliness).";
+    };
+
+    builtAt = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Optional build or source timestamp override for `/etc/nix-fleet-meta.json` (defaults to `flake.lastModifiedDate`).";
+    };
+
+    extraMeta = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+      description = "Extra key-value pairs merged into `/etc/nix-fleet-meta.json` (e.g. `ops_rev`, `hive`, or deploy provenance).";
+    };
+
     dataDir = lib.mkOption {
       type = lib.types.str;
       default = if pkgs.stdenv.hostPlatform.isDarwin then "/private/var/lib/palantir" else "/var/lib/palantir";
@@ -139,14 +165,17 @@ in
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
-      environment.etc."nix-fleet-meta.json".text = builtins.toJSON {
-        inherit rev dirty;
-        host = defaultHost;
-        flake_attr = cfg.flakeAttr;
-        host_path = cfg.hostPath;
-        deploy_mode = cfg.deployMode;
-        built_at = builtAt;
-      };
+      environment.etc."nix-fleet-meta.json".text = builtins.toJSON (
+        cfg.extraMeta
+        // {
+          inherit rev dirty;
+          host = defaultHost;
+          flake_attr = cfg.flakeAttr;
+          host_path = cfg.hostPath;
+          deploy_mode = cfg.deployMode;
+          built_at = builtAt;
+        }
+      );
     }
 
     (lib.optionalAttrs (options ? systemd) {

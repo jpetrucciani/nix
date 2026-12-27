@@ -440,8 +440,9 @@ miniflux
 
 Unified NixOS and nix-darwin module for the Palantir fleet telemetry and signed-RPC agent. Auto-imported on Linux via
 `hosts/base.nix` and on macOS via `hosts/modules/darwin/default.nix` (disabled by default). Writes
-`/etc/nix-fleet-meta.json` from the active flake revision, connects over Tailscale to `wss://saruman.cobi.dev/v1/agent`,
-and defaults to the fleet Ed25519 command verification public key.
+`/etc/nix-fleet-meta.json` from the active flake revision (with `gitRev`, `dirty`, `builtAt`, and `extraMeta` overrides
+for non-flake hives), connects over Tailscale to `wss://saruman.cobi.dev/v1/agent`, and defaults to the fleet Ed25519
+command verification public key.
 
 ```nix
 {
