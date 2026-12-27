@@ -28,9 +28,17 @@ Equivalent behavior is defined in `mods/hms.nix`. `hms switch` pulls `origin mai
 skip pulling), while `hms build` and `hms diff` operate on the local checkout without pulling (pass `--pull` to pull
 first).
 
-On NixOS, `diff` combines `nvd diff` with the systemd activation plan from `dry-activate`. On nix-darwin it combines
-`nvd diff` with changed launchd plist definitions. Here, `switch` means "build the configuration and activate it on the
-target machine".
+For both [`hms` and `hmx.<host>`](/tooling/hms-and-hmx), `build` and `diff` leave the system profile unchanged and
+never activate the candidate. A plain `diff` shows system closure changes with `jix diff-closures`, then previews service
+changes for the target platform.
+
+- On NixOS, `switch-to-configuration dry-activate` shows which systemd units a switch would affect and what activation
+  work it would perform.
+- On nix-darwin, `diff` compares launchd plist definitions in the system profile and the candidate build. It lists changed
+  files without predicting which services would restart.
+
+Use `hms --tui` (or `-t`) to open `jix diff-closures --tui` without `sudo`. This interactive preview shows only closure
+changes and skips both the NixOS activation plan and the Darwin plist comparison.
 
 ## Build or Switch a Specific Host
 
