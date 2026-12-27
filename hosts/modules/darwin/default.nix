@@ -6,4 +6,5 @@ let
 in
 builtins.map (file: ./. + "/${file}") moduleFiles ++ [
   ../conf/jix.nix
+  ../servers/palantir.nix
 ]

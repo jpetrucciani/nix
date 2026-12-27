@@ -41,6 +41,17 @@ Run `nix run .#obscura.updateScript` to refresh the pinned Linux and macOS relea
 
 Pinned release version and platform archive metadata consumed by the package.
 
+### [palantir.nix](./palantir.nix)
+
+Cross-platform fleet telemetry and signed-RPC agent for Saruman.
+
+Run `nix run .#palantir.refreshScript` to refresh the pinned Linux and macOS static binaries from
+`https://static.g7c.us/palantir/latest`.
+
+### [palantir.json](./palantir.json)
+
+Pinned release version and platform hashes consumed by the package.
+
 ### [picomq.nix](./picomq.nix)
 
 [PicoMQ](https://github.com/picomq/picomq) provides durable real-time streams over HTTP backed by S3-compatible object storage

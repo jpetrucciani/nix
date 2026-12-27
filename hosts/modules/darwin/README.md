@@ -12,7 +12,8 @@ a nix-darwin launchd module for running [3proxy](https://github.com/3proxy/3prox
 
 ### [default.nix](./default.nix)
 
-This file auto-imports nix modules in this directory along with shared cross-platform modules such as [conf/jix.nix](../conf/jix.nix).
+This file auto-imports nix modules in this directory along with shared cross-platform modules such as
+[conf/jix.nix](../conf/jix.nix) and [servers/palantir.nix](../servers/palantir.nix).
 
 ### [infinity.nix](./infinity.nix)
 

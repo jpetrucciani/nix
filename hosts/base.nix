@@ -7,6 +7,7 @@ in
   imports = [
     "${common.home-manager}/nixos"
     ./modules/conf/jix.nix
+    ./modules/servers/palantir.nix
   ];
 
   conf.jix = {
