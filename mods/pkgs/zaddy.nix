@@ -55,8 +55,8 @@ rec {
     in
     { plugins
     , vendorHash
-    , version ? "2.11.4"
-    , hash ? "sha256-wzk8KRZfDCbbjRlBwkoKAoMjOhV4xF3yuXUueqtl1xM="
+    , version ? "2.11.9"
+    , hash ? "sha256-K7irjePU998bcbKANXpTf0npirSh+tkc8D3x4JmRdbg="
     }:
     let
       src = final.fetchFromGitHub {
@@ -78,7 +78,9 @@ rec {
         allPlugins;
     in
     prev.caddy.overrideAttrs (old: {
-      inherit src vendorHash;
+      inherit version src vendorHash;
+      subPackages = [ "cmd/caddy" ];
+      doCheck = false;
       postInstall = ''
         ${old.postInstall}
         sed -i -E '/Group=caddy/aEnvironmentFile=-/etc/default/caddy\nTimeoutSec=180' $out/lib/systemd/system/caddy.service
@@ -86,6 +88,7 @@ rec {
       postPatch = caddyPatchMain;
       preBuild = "cp vendor/go.mod vendor/go.sum .";
       passthru = (old.passthru or { }) // {
+        inherit (prev.caddy.passthru) dist;
         overrideModAttrs = _: {
           preBuild = ''
             ${caddyPatchGoGet}
@@ -113,7 +116,7 @@ rec {
       googleclouddns
       route53
     ];
-    vendorHash = "sha256-GnwYEuO0oASTi+siFtfDFW0phBL3S+/NPaRG2FrUprQ=";
+    vendorHash = "sha256-S4VPBrJblcKsPPRlkfagGKICsjlWi4kfBYrWF8jF8zk=";
   }).overrideAttrs (old: {
     passthru = (old.passthru or { }) // {
       refreshScript = final.refresh_zaddy;
