@@ -10,7 +10,7 @@
 , runCommandLocal
 }:
 let
-  version = "0.2.1";
+  version = "0.2.2";
   canExecute = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
 
   pkg = buildTektite {
@@ -21,17 +21,11 @@ let
       owner = "jpetrucciani";
       repo = "tekbox";
       tag = "v${version}";
-      hash = "sha256-lE4CzFMDhhaZlSOxSbynj6wXIudOdYql0vjjtdsGLH4=";
+      hash = "sha256-r7oD1IzHFRefX/ynKBzbi6gILmk1GGxa3mgpjis8kfw=";
     };
 
     bin = "tekbox";
     nativeBuildInputs = [ installShellFiles ];
-
-    # Tektite 0.2.1 compiles the networking tests without main.tek's imports.
-    postPatch = ''
-      sed -i '1iimport native_proc' src/native_net.tek
-      sed -i '1iimport native_sys\nimport native_more' src/native_proc.tek
-    '';
 
     postInstall =
       lib.optionalString canExecute ''
