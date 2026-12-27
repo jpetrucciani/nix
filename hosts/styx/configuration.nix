@@ -18,6 +18,7 @@ in
       modelPath = name: "/opt/box/models/${name}";
     in
     {
+      palantir.enable = true;
       koboldcpp.servers = {
         minicpm = {
           enable = false;
