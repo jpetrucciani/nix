@@ -74,11 +74,11 @@ rec {
         while (( attempt <= maxattempts )); do
           echo "attempt $attempt/$maxattempts: ${gh} pr merge --auto --squash $pr"
           if ${gh} pr merge --auto --squash "$pr" >"$out" 2>"$err"; then
-            echo "merge succeeded"
+            echo "automerge request accepted (squash). merge may still be pending required checks"
             cat "$out"
             exit 0
           fi
-          echo "merge failed"
+          echo "automerge request failed"
           cat "$err" >&2
           if ${grep} -q "Base branch was modified" "$err"; then
             echo "detected base-branch race. rebase-updating PR branch then retrying"
