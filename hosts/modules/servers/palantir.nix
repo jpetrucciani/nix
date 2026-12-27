@@ -1,14 +1,14 @@
 # Unified NixOS & nix-darwin module for the Palantir fleet telemetry and signed-RPC agent.
-{ config
+moduleArgs@{ config
 , lib
 , options
 , pkgs
-, flake ? null
-, machine-name ? null
 , ...
 }:
 let
   cfg = config.services.palantir;
+  flake = moduleArgs.flake or config._module.args.flake or null;
+  machine-name = moduleArgs.machine-name or config._module.args.machine-name or null;
   defaultHost =
     if machine-name != null then
       machine-name
