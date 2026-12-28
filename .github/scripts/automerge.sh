@@ -17,11 +17,13 @@ attempt=1
 while ((attempt <= max_attempts)); do
   echo "attempt $attempt/$max_attempts: gh pr merge --auto --squash $pr"
   if gh pr merge --auto --squash "$pr" >"$out" 2>"$err"; then
-    echo "merge succeeded"
+    # exit 0 only means GitHub accepted the request; the merge itself may
+    # still be waiting on required checks.
+    echo "automerge request accepted (squash). merge may still be pending required checks"
     cat "$out"
     exit 0
   fi
-  echo "merge failed"
+  echo "automerge request failed"
   cat "$err" >&2
   if grep -q "Base branch was modified" "$err"; then
     echo "detected base-branch race. rebase-updating PR branch then retrying"
