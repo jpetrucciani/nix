@@ -37,7 +37,11 @@ in
 
   programs.ssh.setXAuthLocation = lib.mkForce true;
 
-  inherit (common) security services;
+  inherit (common) security;
+
+  services = common.services // {
+    palantir.enable = lib.mkDefault true;
+  };
 
   time.timeZone = lib.mkDefault common.timeZone;
 
