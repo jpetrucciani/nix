@@ -12,6 +12,13 @@ let
     !isWsl
     && builtins.elem "nvidia" (config.services.xserver.videoDrivers or [ ]);
   nvidiaPkg = config.hardware.nvidia.package or null;
+  hasPodman =
+    (config.virtualisation.podman.enable or false)
+    || (
+      (config.virtualisation.oci-containers.backend or "") == "podman"
+      && (config.virtualisation.oci-containers.containers or { }) != { }
+    );
+  podmanPkg = config.virtualisation.podman.package or null;
   flake = moduleArgs.flake or config._module.args.flake or null;
   machine-name = moduleArgs.machine-name or config._module.args.machine-name or null;
   defaultHost =
@@ -190,9 +197,11 @@ in
         after = [ "network-online.target" "tailscaled.service" ];
         wants = [ "network-online.target" ];
         path =
-          (with pkgs; [ coreutils systemd tailscale ])
+          [ "/run/wrappers" ]
+          ++ (with pkgs; [ coreutils systemd tailscale tmux ])
           ++ lib.optional (hasNvidia && nvidiaPkg != null && (nvidiaPkg ? bin)) nvidiaPkg.bin
-          ++ lib.optionals (cfg.deployMode == "self_hms") ([ "/run/wrappers" ] ++ (with pkgs; [ git hms nix openssh ]));
+          ++ lib.optional (hasPodman && podmanPkg != null) podmanPkg
+          ++ lib.optionals (cfg.deployMode == "self_hms") (with pkgs; [ git hms nix openssh ]);
         environment = lib.optionalAttrs (cfg.deployMode == "self_hms") {
           NIX_HOST = cfg.flakeAttr;
           PALANTIR_HMS_BIN = "${pkgs.hms}/bin/hms";
@@ -204,8 +213,11 @@ in
           RestartSec = 3;
           StateDirectory = "palantir";
           EnvironmentFile = lib.mkIf (cfg.environmentFile != null) [ cfg.environmentFile ];
-          PrivateTmp = true;
+          # Allow inspecting user `/tmp/tmux-*` sockets alongside `/run/user/*/tmux-*`.
+          PrivateTmp = false;
           NoNewPrivileges = false;
+          # Never kill an in-flight `hms` / `switch-to-configuration` child if activation restarts palantir.service.
+          KillMode = "process";
         };
       };
     })
