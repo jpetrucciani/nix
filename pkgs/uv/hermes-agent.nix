@@ -1,14 +1,15 @@
 # [hermes-agent](https://github.com/NousResearch/hermes-agent) is a self-improving AI agent CLI
 { stdenv
 , lib
+, runCommand
 , python314
 , rsync
 , makeWrapper
 , ffmpeg
 , git
 , libopus
-, nodejs_22
 , nodejs_26
+, openssh
 , pnpm
 , fetchPnpmDeps
 , pnpmConfigHook
@@ -17,13 +18,13 @@
 }:
 let
   name = "hermes-agent";
-  version = "1.0.0";
+  version = "1.1.2";
 
   src = uv-nix.fetchGitHubWorkspace {
     owner = "NousResearch";
     repo = name;
     rev = "refs/tags/v${version}";
-    hash = "sha256-DAvIGKmC5QLYesRq8jNy/gkuBkl+O+XkZoCOc0BXlRo=";
+    hash = "sha256-XCBqNsk+4Y9HlsLNSWeb9/q1qowRrdt6BlAjhZlBXZU=";
   };
 
   uvEnv = uv-nix.mkEnv {
@@ -34,8 +35,14 @@ let
     # Add common backends to upstream's runtime extras without pulling every opt-in stack and dev tools.
     _deps = { hermes-agent = [ "all" "messaging" "ddgs" "edge-tts" ]; };
     pyprojectOverrides = _: prev: {
-      hermes-agent = prev.hermes-agent.overrideAttrs (_: {
+      hermes-agent = prev.hermes-agent.overrideAttrs (old: {
         HERMES_NIX_BUILD = "1";
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace plugins/platforms/discord/adapter_opus.py \
+            --replace-fail \
+            '        opus_path = ctypes.util.find_library("opus")' \
+            '        opus_path = os.environ.get("HERMES_OPUS_LIBRARY") or ctypes.util.find_library("opus")'
+        '';
       });
     };
   };
@@ -72,7 +79,7 @@ let
 
   installStamp = builtins.toJSON {
     schemaVersion = 2;
-    commit = "2e0157dd930767521e3f9ed1a7f61a7b59a0576d";
+    commit = "d8778557d325ba4ad5c7da02ec9717c7e7b72e66";
     baseVersion = version;
     displayVersion = version;
     distance = 0;
@@ -92,35 +99,97 @@ let
   runtimePath = lib.makeBinPath [
     ffmpeg
     git
-    nodejs_22
+    nodejs_26
+    openssh
     ripgrep
   ];
   runtimeLibraryPath = lib.makeLibraryPath [ libopus ];
 
-  webappDist = stdenv.mkDerivation (finalAttrs: {
-    pname = "hermes-agent-webapp";
-    inherit version src;
+  pnpmDeps = fetchPnpmDeps {
+    pname = "${name}-frontends";
+    inherit version src pnpm;
+    pnpmWorkspaces = [
+      "{./apps/desktop}..."
+      "{./ui-tui}..."
+      "{./web}..."
+    ];
+    fetcherVersion = 5;
+    prePnpmInstall = ''
+      export NIX_NPM_REGISTRY=''${NIX_NPM_REGISTRY:-https://registry.npmjs.org/}
+      export PATH=${nodejs_26}/bin:$PATH
+    '';
+    hash = "sha256-mo9ual59SB+OyRpqMif3EpAV76ueWGhzLSMIFdYhe3A=";
+  };
 
-    pnpmWorkspaces = [ "{./apps/desktop}..." ];
+  generatedIcons = runCommand "${name}-icons-${version}"
+    {
+      nativeBuildInputs = [ uvEnv ];
+    } ''
+    python3 ${src}/scripts/generate_icons.py --source ${src} --out "$out"
+    python3 ${src}/scripts/generate_icons.py --source ${src} --out "$out" --check
+  '';
 
-    pnpmDeps = fetchPnpmDeps {
-      inherit (finalAttrs) pname version src pnpmWorkspaces;
-      inherit pnpm;
-      fetcherVersion = 5;
-      prePnpmInstall = ''
-        export NIX_NPM_REGISTRY=''${NIX_NPM_REGISTRY:-https://registry.npmjs.org/}
-        export PATH=${nodejs_26}/bin:$PATH
-      '';
-      hash = "sha256-NNBUCpLmbqEO+18Q2MIepELepAM8U4G2WuR90md4jZ0=";
+  mkFrontend =
+    { pname
+    , pnpmWorkspaces
+    , buildPhase
+    , installPhase
+    }:
+    stdenv.mkDerivation {
+      inherit pname version src pnpmDeps pnpmWorkspaces buildPhase installPhase;
+
+      ELECTRON_SKIP_BINARY_DOWNLOAD = 1;
+
+      nativeBuildInputs = [
+        nodejs_26
+        pnpm
+        pnpmConfigHook
+      ];
     };
 
-    ELECTRON_SKIP_BINARY_DOWNLOAD = 1;
+  tuiDist = mkFrontend {
+    pname = "hermes-agent-tui";
+    pnpmWorkspaces = [ "{./ui-tui}..." ];
 
-    nativeBuildInputs = [
-      nodejs_26
-      pnpm
-      pnpmConfigHook
-    ];
+    buildPhase = ''
+      runHook preBuild
+      node scripts/build/tui.mjs --source "$PWD" --out "$TMPDIR/tui-product"
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p "$out"
+      cp -r "$TMPDIR/tui-product/." "$out/"
+      test -s "$out/dist/entry.js"
+      test -s "$out/dist/scripts/gateway_bootstrap.py"
+      test -s "$out/dist/scripts/clipboard_image.py"
+      runHook postInstall
+    '';
+  };
+
+  webDist = mkFrontend {
+    pname = "hermes-agent-web";
+    pnpmWorkspaces = [ "{./web}..." ];
+
+    buildPhase = ''
+      runHook preBuild
+      node scripts/build/web.mjs --source "$PWD" --icons ${generatedIcons} --out "$TMPDIR/web-product"
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p "$out"
+      cp -r "$TMPDIR/web-product/." "$out/"
+      test -s "$out/index.html"
+      runHook postInstall
+    '';
+  };
+
+  webappDist = mkFrontend {
+    pname = "hermes-agent-webapp";
+    pnpmWorkspaces = [ "{./apps/desktop}..." ];
 
     buildPhase = ''
       runHook preBuild
@@ -138,7 +207,7 @@ let
       test -s "$out/index.html"
       runHook postInstall
     '';
-  });
+  };
 in
 stdenv.mkDerivation {
   inherit version src;
@@ -208,12 +277,16 @@ stdenv.mkDerivation {
         --prefix PATH : ${runtimePath} \
         --prefix LD_LIBRARY_PATH : ${runtimeLibraryPath} \
         --set-default HERMES_BIN "$out/bin/hermes" \
-        --set-default HERMES_NODE "${nodejs_22}/bin/node" \
+        --set-default HERMES_INSTALL_ROOT "$out/${site}" \
+        --set-default HERMES_PYTHON "${uvEnv}/bin/python3" \
+        --set-default HERMES_NODE "${nodejs_26}/bin/node" \
         --set-default HERMES_BUNDLED_SKILLS "$out/${site}/skills" \
         --set-default HERMES_OPTIONAL_SKILLS "$out/${site}/optional-skills" \
         --set-default HERMES_BUNDLED_PLUGINS "$out/${site}/plugins" \
         --set-default HERMES_BUNDLED_LOCALES "$out/${site}/locales" \
         --set-default HERMES_OPUS_LIBRARY ${opusLibPath} \
+        --set-default HERMES_TUI_DIR "${tuiDist}" \
+        --set-default HERMES_WEB_DIST "${webDist}" \
         --set-default HERMES_WEBAPP_DIST "${webappDist}" \
         --prefix PYTHONPATH : $out/${site}
     done
@@ -226,13 +299,33 @@ stdenv.mkDerivation {
     export HOME="$TMPDIR/hermes-install-check"
     export HERMES_HOME="$HOME/.hermes"
     mkdir -p "$HOME"
+    pushd "$HOME" >/dev/null
     $out/bin/hermes --version
     $out/bin/hermes pm status
     $out/bin/hermes-acp --check
+    test -s "${tuiDist}/dist/entry.js"
+    test -s "${webDist}/index.html"
+    test -s "${webappDist}/index.html"
+    HERMES_BUNDLED_LOCALES="$out/${site}/locales" \
+      HERMES_OPUS_LIBRARY="${opusLibPath}" \
+      ${uvEnv}/bin/python3 -P - <<'PY'
+    from agent import i18n
+    assert i18n.t("gateway.reset.header_default", lang="en") != "gateway.reset.header_default"
+
+    import discord
+    from plugins.platforms.discord.adapter_opus import load_opus_codec
+    load_opus_codec()
+    assert discord.opus.is_loaded(), "libopus failed to load via HERMES_OPUS_LIBRARY"
+    PY
+    popd >/dev/null
     runHook postInstallCheck
   '';
 
-  passthru.webapp = webappDist;
+  passthru = {
+    tui = tuiDist;
+    web = webDist;
+    webapp = webappDist;
+  };
 
   meta = {
     changelog = "https://github.com/NousResearch/hermes-agent/releases/tag/v${version}";
