@@ -552,7 +552,7 @@ let
                   set -euo pipefail
 
                   cat >"$out" <<'EOF'
-        #!${final.bash}/bin/bash
+        #!/usr/bin/env bash
         set -euo pipefail
 
         require_root() {
@@ -1053,6 +1053,47 @@ in
         };
       };
       nvme-exporter = _snowball { name = "nvme-exporter"; conf = { imports = [ ../hosts/modules/exporters/nvme.nix ]; services.nvme-exporter.enable = true; }; };
+      palantir = _snowball {
+        name = "palantir";
+        version = final.palantir.version;
+        summary = "Palantir fleet telemetry and signed-RPC agent";
+        description = "Self-contained Palantir agent bundle reporting telemetry and signed RPCs to Saruman";
+        license = "MIT";
+        units = [ "palantir.service" ];
+        policy = {
+          enable = "force";
+          start = "always";
+        };
+        tmpfiles = [
+          "d /var/lib/palantir 0750 root root -"
+        ];
+        files."/etc/default/palantir" = {
+          mode = "0600";
+          preserve = true;
+          text = ''
+            # Optional runtime overrides for palantir.service.
+            # SARUMAN_URL=wss://saruman.cobi.dev/v1/agent
+            # SARUMAN_CMD_PUBKEY=807a30bc197907be7155c89bb8987863b19a3431cd7831f4e38496eb16a3a347
+            # SARUMAN_CMD_PUBKEY_NEXT=
+            # PALANTIR_HOST_ID=
+          '';
+        };
+        conf = {
+          imports = [ ../hosts/modules/servers/palantir.nix ];
+          services.palantir = {
+            enable = true;
+            package = final.palantir;
+            deployMode = "manual";
+            environmentFile = "-/etc/default/palantir";
+          };
+          # Keep the non-NixOS bundle closure minimal (just the static palantir binary)
+          # and invoke the host distro's systemctl, journalctl, tailscale, nvidia-smi, and who.
+          systemd.services.palantir = {
+            path = final.lib.mkForce [ ];
+            environment.PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+          };
+        };
+      };
       earlyoom = _snowball {
         name = "earlyoom";
         conf = {
