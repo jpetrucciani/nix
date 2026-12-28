@@ -192,7 +192,7 @@ in
         path =
           (with pkgs; [ coreutils systemd tailscale ])
           ++ lib.optional (hasNvidia && nvidiaPkg != null && (nvidiaPkg ? bin)) nvidiaPkg.bin
-          ++ lib.optionals (cfg.deployMode == "self_hms") (with pkgs; [ git hms nix openssh ]);
+          ++ lib.optionals (cfg.deployMode == "self_hms") ([ "/run/wrappers" ] ++ (with pkgs; [ git hms nix openssh ]));
         environment = lib.optionalAttrs (cfg.deployMode == "self_hms") {
           NIX_HOST = cfg.flakeAttr;
           PALANTIR_HMS_BIN = "${pkgs.hms}/bin/hms";
