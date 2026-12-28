@@ -104,11 +104,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798340513,
-        "narHash": "sha256-q5igqHlIEvuXLWSU3zo2A0GcgXeAPlI52zqF+r+6dM0=",
+        "lastModified": 1798428990,
+        "narHash": "sha256-5g3Pdd8FIH5916S3qApNJO+QEExeccSizsk91H4QgGA=",
         "owner": "jpetrucciani",
         "repo": "hex",
-        "rev": "4229760b5cb70ae0136603627cb5a6cf220e9272",
+        "rev": "35d6b40642aaf02c43d32f753df63885afe61c6e",
         "type": "github"
       },
       "original": {

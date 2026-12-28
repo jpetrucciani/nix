@@ -151,9 +151,9 @@ in
     };
 
     environmentFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
       default = null;
-      description = "Optional systemd `EnvironmentFile` for runtime overrides (Linux).";
+      description = "Optional systemd `EnvironmentFile` for runtime overrides (Linux; supports `-/path` optional syntax).";
     };
 
     extraArgs = lib.mkOption {

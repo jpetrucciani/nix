@@ -85,8 +85,10 @@ The built-in examples in this repo include:
 - `snowball.amazon-ssm-agent`
 - `snowball.api`
 - `snowball.api-uv`
-- `snowball.nvme-exporter`
+- `snowball.dagu`
 - `snowball.earlyoom`
+- `snowball.nvme-exporter`
+- `snowball.palantir`
 
 ## Building Blocks
 
@@ -139,12 +141,14 @@ nix build .#snowball.earlyoom.install
 
 ## Verification
 
-This repo exposes Linux `checks` for four bundles (16 checks total):
+This repo exposes Linux `checks` for six bundles (24 checks total):
 
 - `snowball.api`
 - `snowball.api-uv`
+- `snowball.dagu`
 - `snowball.earlyoom`
 - `snowball.nvme-exporter`
+- `snowball.palantir`
 
 Those checks cover manifest generation, installer script generation, storeful RPM assembly, and portable RPM assembly.
 
