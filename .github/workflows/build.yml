@@ -197,7 +197,7 @@ jobs:
   gate-linux:
     name: nix (x86_64-linux, ubuntu-24.04)
     needs: [plan, build-linux]
-    if: always()
+    if: ${{ always() && !cancelled() && needs.plan.result != 'cancelled' && needs.build-linux.result != 'cancelled' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -217,7 +217,7 @@ jobs:
   gate-darwin:
     name: nix (aarch64-darwin, macos-15)
     needs: [plan, build-darwin]
-    if: always()
+    if: ${{ always() && !cancelled() && needs.plan.result != 'cancelled' && needs.build-darwin.result != 'cancelled' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
