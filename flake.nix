@@ -399,6 +399,10 @@
           snowball-nvme-script = pkgs.snowball.nvme-exporter.tests.script;
           snowball-nvme-rpm = pkgs.snowball.nvme-exporter.tests.rpm;
           snowball-nvme-rpm-portable = pkgs.snowball.nvme-exporter.tests.rpmPortable;
+          snowball-palantir-manifest = pkgs.snowball.palantir.tests.manifest;
+          snowball-palantir-script = pkgs.snowball.palantir.tests.script;
+          snowball-palantir-rpm = pkgs.snowball.palantir.tests.rpm;
+          snowball-palantir-rpm-portable = pkgs.snowball.palantir.tests.rpmPortable;
         }) // (lib.optionalAttrs (system == "x86_64-linux") {
           agent-remote-eval = agentRemoteTests.eval;
           agent-remote-vm = agentRemoteTests.vm;

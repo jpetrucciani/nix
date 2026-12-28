@@ -140,7 +140,17 @@ let
       if pathIsDirectory p
       then mapAttrs (p': _: _custom (p + "/${p'}")) (readDir p)
       else null;
-  customSources = listToAttrs (collect (x: x.__stop or false) (_custom ../pkgs));
+  sources = collect (x: x.__stop or false) (_custom ../pkgs);
+  byName = builtins.groupBy (source: source.name) sources;
+  duplicates = prev.lib.filterAttrs (_: entries: builtins.length entries > 1) byName;
+  sourcePath = { value, ... }:
+    if pathIsDirectory value then "${toString value}/default.nix" else toString value;
+  customSources =
+    if duplicates == { }
+    then listToAttrs sources
+    else
+      let name = builtins.head (builtins.attrNames duplicates);
+      in throw "Duplicate package name '${name}': ${builtins.concatStringsSep ", " (map sourcePath duplicates.${name})}";
   mkG7cBinaryRelease = callPackage ./mk-g7c-binary-release.nix { };
   customCallPackage = callPackageWith (final // { inherit mkG7cBinaryRelease; });
   custom = mapAttrs (_: p: customCallPackage p { }) customSources;

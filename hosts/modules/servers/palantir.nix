@@ -1,14 +1,19 @@
 # Unified NixOS & nix-darwin module for the Palantir fleet telemetry and signed-RPC agent.
-{ config
+moduleArgs@{ config
 , lib
 , options
 , pkgs
-, flake ? null
-, machine-name ? null
 , ...
 }:
 let
   cfg = config.services.palantir;
+  isWsl = config.wsl.enable or false;
+  hasNvidia =
+    !isWsl
+    && builtins.elem "nvidia" (config.services.xserver.videoDrivers or [ ]);
+  nvidiaPkg = config.hardware.nvidia.package or null;
+  flake = moduleArgs.flake or config._module.args.flake or null;
+  machine-name = moduleArgs.machine-name or config._module.args.machine-name or null;
   defaultHost =
     if machine-name != null then
       machine-name
@@ -25,13 +30,21 @@ let
       "";
   rev = lib.removeSuffix "-dirty" rawRev;
   dirty =
-    if cfg.gitRev != "" then
+    if cfg.dirty != null then
+      cfg.dirty
+    else if cfg.gitRev != "" then
       lib.hasSuffix "-dirty" cfg.gitRev
     else if flake != null then
       !(flake ? rev)
     else
       true;
-  builtAt = if flake != null && flake ? lastModifiedDate then flake.lastModifiedDate else "";
+  builtAt =
+    if cfg.builtAt != "" then
+      cfg.builtAt
+    else if flake != null && flake ? lastModifiedDate then
+      flake.lastModifiedDate
+    else
+      "";
   args = [
     "${cfg.package}/bin/palantir"
     "--saruman"
@@ -105,6 +118,24 @@ in
       description = "Optional explicit Git commit SHA override (for non-flake builds where `flake` is unavailable).";
     };
 
+    dirty = lib.mkOption {
+      type = lib.types.nullOr lib.types.bool;
+      default = null;
+      description = "Optional dirty working tree override (defaults to `gitRev` `-dirty` suffix or flake cleanliness).";
+    };
+
+    builtAt = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Optional build or source timestamp override for `/etc/nix-fleet-meta.json` (defaults to `flake.lastModifiedDate`).";
+    };
+
+    extraMeta = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+      description = "Extra key-value pairs merged into `/etc/nix-fleet-meta.json` (e.g. `ops_rev`, `hive`, or deploy provenance).";
+    };
+
     dataDir = lib.mkOption {
       type = lib.types.str;
       default = if pkgs.stdenv.hostPlatform.isDarwin then "/private/var/lib/palantir" else "/var/lib/palantir";
@@ -125,9 +156,9 @@ in
     };
 
     environmentFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
       default = null;
-      description = "Optional systemd `EnvironmentFile` for runtime overrides (Linux).";
+      description = "Optional systemd `EnvironmentFile` for runtime overrides (Linux; supports `-/path` optional syntax).";
     };
 
     extraArgs = lib.mkOption {
@@ -139,14 +170,17 @@ in
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
-      environment.etc."nix-fleet-meta.json".text = builtins.toJSON {
-        inherit rev dirty;
-        host = defaultHost;
-        flake_attr = cfg.flakeAttr;
-        host_path = cfg.hostPath;
-        deploy_mode = cfg.deployMode;
-        built_at = builtAt;
-      };
+      environment.etc."nix-fleet-meta.json".text = builtins.toJSON (
+        cfg.extraMeta
+        // {
+          inherit rev dirty;
+          host = defaultHost;
+          flake_attr = cfg.flakeAttr;
+          host_path = cfg.hostPath;
+          deploy_mode = cfg.deployMode;
+          built_at = builtAt;
+        }
+      );
     }
 
     (lib.optionalAttrs (options ? systemd) {
@@ -155,7 +189,15 @@ in
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" "tailscaled.service" ];
         wants = [ "network-online.target" ];
-        path = with pkgs; [ coreutils systemd tailscale ];
+        path =
+          (with pkgs; [ coreutils systemd tailscale ])
+          ++ lib.optional (hasNvidia && nvidiaPkg != null && (nvidiaPkg ? bin)) nvidiaPkg.bin
+          ++ lib.optionals (cfg.deployMode == "self_hms") (with pkgs; [ git hms nix openssh ]);
+        environment = lib.optionalAttrs (cfg.deployMode == "self_hms") {
+          NIX_HOST = cfg.flakeAttr;
+          PALANTIR_HMS_BIN = "${pkgs.hms}/bin/hms";
+          PALANTIR_HMS_USER = "jacobi";
+        };
         serviceConfig = {
           ExecStart = lib.escapeShellArgs args;
           Restart = "always";
@@ -175,7 +217,8 @@ in
       '';
 
       launchd.daemons.palantir = {
-        path = [ pkgs.coreutils config.environment.systemPath ];
+        path = [ pkgs.coreutils config.environment.systemPath ]
+          ++ lib.optionals (cfg.deployMode == "self_hms") [ pkgs.hms pkgs.git ];
         command = lib.escapeShellArgs args;
         serviceConfig = {
           Label = "dev.cobi.palantir";
@@ -183,6 +226,12 @@ in
           KeepAlive = true;
           StandardOutPath = "/var/log/palantir.log";
           StandardErrorPath = "/var/log/palantir.err.log";
+        } // lib.optionalAttrs (cfg.deployMode == "self_hms") {
+          EnvironmentVariables = {
+            NIX_HOST = cfg.flakeAttr;
+            PALANTIR_HMS_BIN = "${pkgs.hms}/bin/hms";
+            PALANTIR_HMS_USER = "jacobi";
+          };
         };
       };
     })
