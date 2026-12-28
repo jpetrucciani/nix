@@ -7,6 +7,11 @@ moduleArgs@{ config
 }:
 let
   cfg = config.services.palantir;
+  isWsl = config.wsl.enable or false;
+  hasNvidia =
+    !isWsl
+    && builtins.elem "nvidia" (config.services.xserver.videoDrivers or [ ]);
+  nvidiaPkg = config.hardware.nvidia.package or null;
   flake = moduleArgs.flake or config._module.args.flake or null;
   machine-name = moduleArgs.machine-name or config._module.args.machine-name or null;
   defaultHost =
@@ -184,7 +189,15 @@ in
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" "tailscaled.service" ];
         wants = [ "network-online.target" ];
-        path = with pkgs; [ coreutils systemd tailscale ];
+        path =
+          (with pkgs; [ coreutils systemd tailscale ])
+          ++ lib.optional (hasNvidia && nvidiaPkg != null && (nvidiaPkg ? bin)) nvidiaPkg.bin
+          ++ lib.optionals (cfg.deployMode == "self_hms") (with pkgs; [ git hms nix openssh ]);
+        environment = lib.optionalAttrs (cfg.deployMode == "self_hms") {
+          NIX_HOST = cfg.flakeAttr;
+          PALANTIR_HMS_BIN = "${pkgs.hms}/bin/hms";
+          PALANTIR_HMS_USER = "jacobi";
+        };
         serviceConfig = {
           ExecStart = lib.escapeShellArgs args;
           Restart = "always";
@@ -204,7 +217,8 @@ in
       '';
 
       launchd.daemons.palantir = {
-        path = [ pkgs.coreutils config.environment.systemPath ];
+        path = [ pkgs.coreutils config.environment.systemPath ]
+          ++ lib.optionals (cfg.deployMode == "self_hms") [ pkgs.hms pkgs.git ];
         command = lib.escapeShellArgs args;
         serviceConfig = {
           Label = "dev.cobi.palantir";
@@ -212,6 +226,12 @@ in
           KeepAlive = true;
           StandardOutPath = "/var/log/palantir.log";
           StandardErrorPath = "/var/log/palantir.err.log";
+        } // lib.optionalAttrs (cfg.deployMode == "self_hms") {
+          EnvironmentVariables = {
+            NIX_HOST = cfg.flakeAttr;
+            PALANTIR_HMS_BIN = "${pkgs.hms}/bin/hms";
+            PALANTIR_HMS_USER = "jacobi";
+          };
         };
       };
     })
