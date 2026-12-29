@@ -15,7 +15,6 @@ in
     ./hardware-configuration.nix
     ../modules/conf/blackedge.nix
     ../modules/servers/bezel-tumbler.nix
-    ../modules/servers/hermes-agent.nix
     ../modules/servers/titanite.nix
   ];
 

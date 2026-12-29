@@ -7,6 +7,7 @@ in
   imports = [
     "${common.home-manager}/nixos"
     ./modules/conf/jix.nix
+    ./modules/servers/hermes-agent.nix
     ./modules/servers/palantir.nix
   ];
 
@@ -40,6 +41,10 @@ in
   inherit (common) security;
 
   services = common.services // {
+    hermes-agent.extraOptions = lib.mkDefault [
+      "--dns=${common.hostRecords.tailnet.cy1-nix-01}"
+      "--dns=100.100.100.100"
+    ];
     palantir.enable = lib.mkDefault true;
   };
 

@@ -495,6 +495,7 @@ let
       ++ optional instance.readOnlyRootFilesystem "--read-only"
       ++ optional (instance.cpus != null) "--cpus=${instance.cpus}"
       ++ optional (instance.memory != null) "--memory=${instance.memory}"
+      ++ cfg.extraOptions
       ++ instance.extraOptions;
     };
 
@@ -558,6 +559,16 @@ in
       default = pkgs.hermes-agent;
       defaultText = literalExpression "pkgs.hermes-agent";
       description = "Default Hermes Agent package for all instances.";
+    };
+
+    extraOptions = mkOption {
+      type = listOf str;
+      default = [ ];
+      description = ''
+        Additional podman run options applied to every instance before its own
+        extraOptions. Options such as --privileged, additional capabilities, or
+        host namespace sharing weaken the sandbox.
+      '';
     };
 
     instances = mkOption {

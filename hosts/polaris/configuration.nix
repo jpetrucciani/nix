@@ -12,7 +12,6 @@ in
     ./hardware-configuration.nix
     ../modules/conf/nvidia-cuda.nix
     ../modules/conf/nvidia-smi-workaround.nix
-    ../modules/servers/hermes-agent.nix
     ../modules/servers/hyperinkling.nix
     ../modules/servers/strata.nix
   ] ++ (with nixos-hardware.nixosModules; [
