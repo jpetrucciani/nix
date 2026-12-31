@@ -1,20 +1,20 @@
 {
   "artifacts": {
     "aarch64-darwin": {
-      "name": "blood-0.0.27-macos-arm64.tar.gz",
-      "sha256": "sha256-zJXe4/ijHpNv51FKmSeNawSYy7cgeaEXs3ywhRXhzio="
+      "name": "blood-0.0.28-macos-arm64.tar.gz",
+      "sha256": "sha256-ZwN/SxPW6OrP2fMg2sKgL59v45MmO+0G0CuigdstnuE="
     },
     "aarch64-linux": {
-      "name": "blood-0.0.27-linux-arm64.tar.gz",
-      "sha256": "sha256-rUvL5P4S5lygRrDSDz7g2mBxxxScmkZs8WJtqRM5cag="
+      "name": "blood-0.0.28-linux-arm64.tar.gz",
+      "sha256": "sha256-ZXYQ82osCwQUimUfLxMI9Y7zBOEfKZGkt+CtIgfbG84="
     },
     "x86_64-linux": {
-      "name": "blood-0.0.27-linux-x86_64.tar.gz",
-      "sha256": "sha256-z47YQkt6a/KEJcNGS6n01MAFvQo8QkoU32Euzg4oh4o="
+      "name": "blood-0.0.28-linux-x86_64.tar.gz",
+      "sha256": "sha256-ZyL0jsBAcBdZXAU5aCB3EyOFYHcQ8WV+N2aISmSDNls="
     }
   },
   "source": {
-    "sha256": "sha256-onDZC4SWZTPl+WukxfovIW8tPT4YfK7+IycLfOce7hY="
+    "sha256": "sha256-zrrGGLIhVESmj6Yd/4zyQJtJrrpoHn4gO2+DwNsaMEE="
   },
-  "version": "0.0.27"
+  "version": "0.0.28"
 }
