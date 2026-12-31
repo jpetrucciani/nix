@@ -43,6 +43,10 @@ let
 
     # thanks google
     USE_GKE_GCLOUD_AUTH_PLUGIN = "True";
+
+    # tailnet services
+    VEIN_INBOX_URL = "https://vein.cobi.dev";
+    VEIN_REMOTE_URL = "https://vein.cobi.dev";
   };
 
   optList = conditional: list: if conditional then list else [ ];

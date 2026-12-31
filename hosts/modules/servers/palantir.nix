@@ -62,6 +62,9 @@ let
     (toString cfg.rollupSecs)
     "--flush-secs"
     (toString cfg.flushSecs)
+  ] ++ lib.optionals (cfg.gpuSecs != 60) [
+    "--gpu-secs"
+    (toString cfg.gpuSecs)
   ] ++ lib.optionals (cfg.pubkey != "") [
     "--pubkey"
     cfg.pubkey
@@ -160,6 +163,12 @@ in
       type = lib.types.ints.positive;
       default = 60;
       description = "Local Parquet ring flush interval in seconds.";
+    };
+
+    gpuSecs = lib.mkOption {
+      type = lib.types.ints.unsigned;
+      default = 60;
+      description = "NVIDIA GPU polling interval in seconds via `nvidia-smi` (`0` disables periodic GPU polling).";
     };
 
     environmentFile = lib.mkOption {
