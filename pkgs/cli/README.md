@@ -41,6 +41,8 @@ For the complete list, browse [`pkgs/cli`](./).
   Includes shell completions and a man page. Try `nix shell .#loupe-cli --command loupe --help`.
 - [qz.nix](./qz.nix): pure-Rust multimodal CLI client for [Quartz](https://github.com/jpetrucciani/quartz) inference servers, wrapped with `ffmpeg-headless` for video and clip workflows. Run `nupdate quartz` or `nupdate qz` to update `quartz` and `qz` together.
 - [mermaid-rs-renderer.nix](./mermaid-rs-renderer.nix): fast native mermaid rendering.
+- [hullyeah.nix](./hullyeah.nix): zero-dependency pure-Rust headless 3D mesh conditioner, pure-quad retopology, UV
+  atlas, and convex collision hull engine with `hullyeah` and `hullyeah-mcp`.
 - [sculta.nix](./sculta.nix): pure-Rust headless 3D polyhedral modeling engine with `sculta`, `sculta-mcp`,
   `sculta-server`, `sculta-print`, and `sculta-cad`.
 - [terramaid.nix](./terramaid.nix): render terraform into mermaid diagrams.
