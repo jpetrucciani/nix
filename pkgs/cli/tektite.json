@@ -1,17 +1,17 @@
 {
   "artifacts": {
     "aarch64-darwin": {
-      "name": "tektite-v0.4.10-aarch64-apple-darwin.tar.gz",
-      "sha256": "sha256-WF+0gqdGxdL2tvhEE2qjihoDmEyYT9kYpdvoagBe+j8="
+      "name": "tektite-v0.5.0-aarch64-apple-darwin.tar.gz",
+      "sha256": "sha256-xPjF0pk7Zu7wp3fVi5hOBdxO7gdP4ys7fEG46ALMASA="
     },
     "aarch64-linux": {
-      "name": "tektite-v0.4.10-aarch64-unknown-linux-musl.tar.gz",
-      "sha256": "sha256-BPTEUl97k2cLh7i6btm47JwSdYrNkld14R/FuW23Rww="
+      "name": "tektite-v0.5.0-aarch64-unknown-linux-musl.tar.gz",
+      "sha256": "sha256-cwqRIdErwruaPdaAgqEomNPjwy8lutDN9/u6Pemi5EE="
     },
     "x86_64-linux": {
-      "name": "tektite-v0.4.10-x86_64-unknown-linux-musl.tar.gz",
-      "sha256": "sha256-zuaaTt9/DePAFRwvUTusFwSW7FnRklEj4de/MACEyNA="
+      "name": "tektite-v0.5.0-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "sha256-nQ8cByiNc3UJg5PWxV4calKJTzuTee7V6jUpHpdPQfE="
     }
   },
-  "version": "0.4.10"
+  "version": "0.5.0"
 }
