@@ -1,0 +1,40 @@
+[env]
+kind = "flake"
+# Track the package-set entrypoints and the local definitions of jfmt and nixup.
+inputs = [
+  "flake.nix", "flake.lock", "default.nix", "overlays.nix",
+  "mods/jfmt.nix", "mods/pog/nix.nix", "mods/pog/ignore.nix", "mods/hashers.nix", "mods/final.nix",
+]
+
+[checks]
+fmt = { cmd = "jfmt --ci", retry = false }
+
+[checks.updaters]
+cmd = "nix eval --json --no-write-lock-file .#lib.autoUpdatePackages.x86_64-linux"
+paths = ["pkgs/**", "mods/**", "default.nix", "overlays.nix", "flake.nix", "flake.lock"]
+retry = false
+
+[checks.packages]
+cmd = "nix eval --json --no-write-lock-file .#lib.customPackageDrvPaths.x86_64-linux >/dev/null"
+paths = ["pkgs/**", "mods/**", "default.nix", "overlays.nix", "flake.nix", "flake.lock"]
+retry = false
+
+[demo]
+compare = true
+
+[demo.packages]
+paths = ["pkgs/**/*.nix", "mods/**/*.nix", "default.nix", "overlays.nix", "flake.nix", "flake.lock"]
+cmd = '''
+nix eval --raw --no-write-lock-file .#.lib --apply 'lib:
+  builtins.concatStringsSep "\n" (
+    [ "Custom packages (x86_64-linux)" ]
+    ++ builtins.attrNames lib.customPackageDrvPaths.x86_64-linux
+    ++ [ "" "Automatic updates" ]
+    ++ lib.autoUpdatePackages.x86_64-linux
+    ++ [ "" ]
+  )'
+'''
+
+[risk]
+high = ["hosts/**", "secrets/**", "mods/hms.nix", "flake.lock"]
+low = ["pkgs/**/*.json"]

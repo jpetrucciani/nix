@@ -46,6 +46,11 @@ Scoped guidelines for subdirectories with specialized conventions:
 - `nix build .#checks.x86_64-linux.<name>`: build a single check, e.g. `check-pog-scripts`, `agent-remote-eval`, or
   `snowball-script`.
 
+## Bezel demo
+
+Run `bash -c "$(bun -p 'require("./.bezel.toml").demo.packages.cmd')"` in the dev shell.
+The demo reads the local flake and lists Linux custom packages and automatic update targets from `pkgs/` and `mods/`.
+
 ## Coding Style & Naming Conventions
 
 - Follow existing Nix formatting and structure; use two-space indentation where present.
